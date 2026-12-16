@@ -39,7 +39,7 @@
     .calendar{padding:6px}
     .weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-bottom:3px}
     .weekday{text-align:center;font-size:11px;font-weight:600;color:#8e8e93;padding:3px 0}
-    .days-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+    .days-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(78px,1fr);gap:2px} /* todas as semanas com a mesma altura */
 
     /* Day cell — full color background */
     .day-cell{background:#f0f0f5;border-radius:10px;padding:5px 4px;min-height:66px;cursor:pointer;position:relative;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s;-webkit-user-select:none;user-select:none}
@@ -48,7 +48,7 @@
     .day-cell.today{box-shadow:0 0 0 2.5px #007aff}
 
     /* Edit pencil hint */
-    .day-edit-hint{position:absolute;bottom:3px;right:3px;font-size:9px;opacity:.5;line-height:1}
+    .day-edit-hint{position:absolute;top:21px;left:5px;font-size:8px;opacity:.5;line-height:1}
 
     .day-number{font-size:13px;font-weight:700;line-height:1.2;padding:1px 3px}
     .day-cell.today .day-number{color:#007aff}
@@ -73,13 +73,10 @@
     .ot-sum+.ot-head{margin-top:16px}
     .ot-row small{color:#6c6c70}
     /* Sobreaviso: moldura e tarja verde-petróleo. Na convocação a moldura vermelha prevalece */
-    .day-cell.oncall{padding-bottom:20px;min-height:78px}
+    .day-cell.oncall{padding-bottom:20px}
     .day-cell.oncall:not(.conv)::after{content:'';position:absolute;inset:0;border:3px solid #00695c;border-radius:10px;pointer-events:none}
     .onc-tag{position:absolute;left:0;right:0;bottom:0;background:#00695c;color:#fff;font-size:8.5px;font-weight:800;line-height:1;text-align:center;padding:4px 0 5px;border-radius:0 0 10px 10px;white-space:nowrap;overflow:hidden}
     .day-cell.conv .onc-tag{left:4px;right:4px;bottom:4px;padding:3px 0;border-radius:0 0 6px 6px}
-    .day-cell.oncall .day-edit-hint,.day-cell.oncall .agenda-dot{bottom:20px}
-    .day-cell.oncall .agenda-dot{left:6px}
-    .day-cell.oncall .day-edit-hint{right:5px}
     .hol-group{border-bottom:1px solid #f2f2f7}
     .hol-group summary{display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;list-style:none}
     .hol-group summary::-webkit-details-marker{display:none}
@@ -282,7 +279,7 @@
     .agenda-shift{font-size:12px;font-weight:600;margin-top:3px}
     .agenda-alert{font-size:11px;color:#007aff;margin-top:3px}
     .agenda-delete{background:none;border:none;font-size:20px;color:#ff3b30;cursor:pointer;padding:4px;flex-shrink:0}
-    .agenda-dot{position:absolute;bottom:3px;left:3px;width:6px;height:6px;border-radius:50%;background:#007aff}
+    .agenda-dot{position:absolute;top:33px;left:6px;width:6px;height:6px;border-radius:50%;background:#007aff}
     @media(max-width:389px){.hol-tag{font-size:7px;padding:2px 3px}.onc-tag{font-size:8px}.day-cell.conv .onc-tag{font-size:7.5px}}
   </style>
 </head>
