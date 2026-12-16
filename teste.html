@@ -1089,6 +1089,16 @@ function renderOvertime() {
 
 //
 //  PRÉVIA PARA A CALCULADORA DE HOLERITE (holerite/calculadora-holerite.html)
+// Dias de férias no mês do pagamento, que é o seguinte ao mês mostrado. Conta dias corridos, com folgas e feriados.
+function payMonthVacationDays() {
+  const last=new Date(S.year,S.month+2,0), y=last.getFullYear(), m=p2(last.getMonth()+1);
+  let n=0;
+  for(let i=1;i<=last.getDate();i++) {
+    const ds=`${y}-${m}-${p2(i)}`;
+    if(S.vacations.some(v=>ds>=v.start&&ds<=v.end)||effectiveShift(ds)==='vacation') n++;
+  }
+  return n;
+}
 function monthPreview() {
   const ds=`${S.year}-${p2(S.month+1)}-01`, t=monthOvertime(ds);
   const m1=dayH(ds), m2=dayH(fd(new Date(S.year,S.month+1,1)));
@@ -1098,7 +1108,7 @@ function monthPreview() {
 }
 function previewText() {
   const p=monthPreview(), n=v=>v.toFixed(2).replace('.',',');
-  return `PREVIA-HOLERITE;mes=${p.mes};he100=${n(p.he100)};he50=${n(p.he50)};noturno=${n(p.noturno)};sobreaviso=${n(p.sobreaviso)}`;
+  return `PREVIA-HOLERITE;mes=${p.mes};he100=${n(p.he100)};he50=${n(p.he50)};noturno=${n(p.noturno)};sobreaviso=${n(p.sobreaviso)};ferias=${payMonthVacationDays()}`;
 }
 // A calculadora grava em calc_liquido o resultado de cada mês trabalhado, neste aparelho.
 // Só mostra a prévia se a escala não mudou desde o cálculo.

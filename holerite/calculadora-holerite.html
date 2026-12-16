@@ -48,9 +48,20 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .liq button{flex:none;width:44px;height:44px;margin:-8px -10px -8px -4px;border:0;background:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .liq button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 @media(max-width:360px){.liq b{font-size:20px}}
+/* histórico: um quadro por mês */
+#hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;align-items:start}
+.mes{border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+.mes-tit{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:14.5px}
+.mes-tit .del{min-height:32px;padding:0 4px;font-size:13px}
+.mes-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 4px;align-items:end}
+.mes-tres small{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.mes-tres b{display:block;font-size:15px;font-variant-numeric:tabular-nums;min-height:40px;line-height:40px;white-space:nowrap}
+.mes-tres input{width:100%;height:40px;padding:6px 8px}
+.mes-dif{font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mes table{margin-top:6px}.mes td,.mes th{padding:5px 4px}
 /* valores escondidos pelo olho */
 #histOculto{display:none}.oculto #histOculto{display:block}.oculto #histDados,.oculto #rjFeito{display:none}
-#anoMsg{margin:6px 0}
+#anoMsg,#ferMsg{margin:6px 0}
 .hol{border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:12px}
 .hol-tit{text-align:center;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:10px 8px 2px;font-size:12.5px}
 .hol-sim{text-align:center;color:var(--muted);font-size:11px;padding-bottom:8px;border-bottom:1px solid var(--line)}
@@ -232,6 +243,8 @@ details[open]>summary .resumo{display:none}
         <div class="row"><label for="sob">Sobreaviso</label><input id="sob" type="number" step="0.01" value="0"></div>
         <div class="row"><label for="hcomp">Horas compensadas</label><input id="hcomp" type="number" step="0.01" min="0" value="0"></div>
         <div class="hint" id="compMsg" style="margin-bottom:8px"></div>
+        <div class="row"><label for="ferd">Dias de férias no mês do pagamento</label><input id="ferd" type="number" step="1" min="0" max="30" value="0"></div>
+        <div class="hint" id="ferdMsg" style="margin-bottom:8px">Só os dias de férias que caem no mês do pagamento.</div>
         <div class="row"><label for="rep">DSR: domingos e feriados</label><input id="rep" type="number" step="1" value="5"></div>
         <div class="row"><label for="ute">DSR: dias úteis</label><input id="ute" type="number" step="1" value="26"></div>
         </div>
@@ -262,8 +275,10 @@ details[open]>summary .resumo{display:none}
         <div id="valores"></div>
         <details id="outBox" open><summary>Ver no formato do holerite</summary><div id="out" style="margin-top:8px"></div></details>
         <div class="liq"><span>Salário líquido</span><b id="liq">R$ 0,00</b><button type="button" id="olho"></button><small id="liqMes"></small></div>
+        <div class="hint hide" id="ferMsg" role="status"></div>
         <div class="hint hide" id="anoMsg" role="status"></div>
         <div class="btnrow"><button class="btn p" id="save">Salvar no histórico</button></div>
+        <div class="hint" id="salvoMsg" role="status"></div>
       </div>
       <details class="card legal hide" id="legalCard" open>
         <summary class="sec">Tabelas e previdência <span class="chip" id="anoChip"></span></summary>
@@ -283,17 +298,13 @@ details[open]>summary .resumo{display:none}
     <summary class="sec">Histórico: <span id="histName"></span></summary>
     <div class="hint" id="histOculto">Valores escondidos. Toque no olho, ao lado do salário líquido, para mostrar.</div>
     <div id="histDados">
-    <div style="overflow:auto">
-    <table id="hist"><thead><tr>
-      <th>Competência</th><th>Bruto</th><th>INSS</th><th>NEOS</th><th>IRRF</th>
-      <th>Líquido calc.</th><th>Líquido real</th><th>Dif.</th><th></th></tr></thead><tbody></tbody></table>
-    </div>
+    <div id="hist"></div>
     <div class="btnrow">
       <button class="btn s" id="csv">Copiar CSV</button>
       <button class="btn s" id="clear">Limpar histórico deste perfil</button>
     </div>
     <textarea id="csvBox" class="hide" readonly></textarea>
-    <div class="hint" id="confHint">Preencha "Líquido real" com o valor do holerite pra ver a diferença. Diferença até R$ 100 é normal (fica verde). Acima disso fica vermelha com ⚠ e aparece o botão <b>Reportar</b>, que copia um resumo pra você enviar pra análise.</div>
+    <div class="hint" id="confHint"></div>
     </div>
   </details>
   <div class="centro"><button class="linkb" id="verLegal" aria-expanded="false" aria-controls="legalCard">Ajustes da previdência e tabelas</button></div>
@@ -386,6 +397,8 @@ function lerPrevia(tx){
   const o={};
   for(const k of ["he100","he50","noturno","sobreaviso"]){const v=horas(d[k]??"");if(!(v>=0&&v<=744))return {erro:`Falta ou está errado o valor de "${k}". Nada foi alterado.`};o[k]=Math.round(v*100)/100;}
   const m=/^(\d{4})-(0[1-9]|1[0-2])$/.exec(d.mes??"");if(!m)return {erro:'Falta ou está errado o mês trabalhado (ex.: mes=2026-12). Nada foi alterado.'};
+  // opcional: dias de férias no mês do pagamento, que é o seguinte ao trabalhado
+  if(d.ferias!==undefined){if(!/^\d{1,2}$/.test(d.ferias)||+d.ferias>31)return {erro:'Está errado o valor de "ferias". Nada foi alterado.'};o.ferias=Math.min(+d.ferias,30);}
   return {...o,ano:+m[1],mes:+m[2]};
 }
 // domingos e feriados do mês trabalhado (nacionais, 9/7 em SP e 8/12 em Campinas)
@@ -399,18 +412,18 @@ function diasDsr(ano,mes){
   return {rep,ute:tot-rep};
 }
 // ===== horas guardadas por perfil e mês de pagamento =====
-const HORAS=["he100","he50","hcomp","noturno","sob","rep","ute"];
+const HORAS=["he100","he50","hcomp","noturno","sob","ferd","rep","ute"];
 let pvEspera="";
 const chaveHoras=()=>"calc_horas_"+curId;
 // mês trabalhado = o anterior ao de pagamento
 function mesTrab(comp){const [m,a]=(comp||"").split("/"),i=MESES.indexOf(m);return i<0?null:i===0?{ano:+a-1,mes:12}:{ano:+a,mes:i};}
 function guardarHoras(x){const k=$("comp").value;if(!k)return;const t=load(chaveHoras(),{}),v={...t[k],previa,...x};HORAS.forEach(id=>v[id]=$(id).value);t[k]=v;save(chaveHoras(),t);}
 function carregarHoras(){const k=$("comp").value,v=load(chaveHoras(),{})[k],w=mesTrab(k),d=w?diasDsr(w.ano,w.mes):{rep:5,ute:26};
-  const z={he100:0,he50:0,hcomp:0,noturno:0,sob:0,...d,...v};HORAS.forEach(id=>$(id).value=z[id]);
+  const z={he100:0,he50:0,hcomp:0,noturno:0,sob:0,ferd:0,...d,...v};HORAS.forEach(id=>$(id).value=z[id]);
   previa=!!v?.previa;pvEspera="";$("pvGuarda").classList.add("hide");$("pvMsg").textContent="";}
 // líquido do mês para o app de escala mostrar (fica só no aparelho)
 function anotarLiquido(){if(aba!=="mensal"||!(cur().salario>0))return;const k=$("comp").value,w=mesTrab(k),v=load(chaveHoras(),{})[k];if(!w||!v)return;
-  const t=load("calc_liquido",{});t[w.ano+"-"+String(w.mes).padStart(2,"0")]={liq:cent(calc().liq),previa:!!v.previa&&!v.mexido,texto:v.texto||""};save("calc_liquido",t);}
+  const t=load("calc_liquido",{});t[w.ano+"-"+String(w.mes).padStart(2,"0")]={liq:cent(calc().liq),previa:!!v.previa,texto:v.texto||""};save("calc_liquido",t);}
 
 function importarPrevia(tx,auto){
   const o=lerPrevia(tx);if(o.erro){$("pvMsg").textContent=o.erro;return false;}
@@ -418,10 +431,10 @@ function importarPrevia(tx,auto){
   if(![...$("comp").options].some(x=>x.value===pg)){$("pvMsg").textContent=`O app não tem o mês de pagamento ${pg}. Nada foi alterado.`;return false;}
   // vindo sozinho da escala, não apaga o que a pessoa digitou
   const g=load(chaveHoras(),{})[pg];
-  if(auto&&g&&(g.mexido||!g.previa)&&["he100","he50","hcomp","noturno","sob"].some(k=>+g[k]>0)){
-    $("comp").value=pg;carregarHoras();pvEspera=tx;$("pvGuarda").classList.remove("hide");calc();anotarLiquido();return true;}
+  if(auto&&g&&(g.mexido||!g.previa)&&["he100","he50","hcomp","noturno","sob","ferd"].some(k=>+g[k]>0)){
+    $("comp").value=pg;carregarHoras();pvEspera=tx;$("pvGuarda").classList.remove("hide");calc();guardarHoras({texto:String(tx).trim()});anotarLiquido();return true;}
   const d=diasDsr(o.ano,o.mes);
-  Object.entries({he100:o.he100,he50:o.he50,hcomp:0,noturno:o.noturno,sob:o.sobreaviso,rep:d.rep,ute:d.ute,comp:pg}).forEach(([id,v])=>$(id).value=v);
+  Object.entries({he100:o.he100,he50:o.he50,hcomp:0,noturno:o.noturno,sob:o.sobreaviso,rep:d.rep,ute:d.ute,comp:pg,ferd:o.ferias??(g?.ferd||0)}).forEach(([id,v])=>$(id).value=v);
   previa=true;pvEspera="";$("pvGuarda").classList.add("hide");$("pvTx").value="";$("pvBox").open=false;
   $("pvMsg").textContent=`Horas de ${MESES[o.mes-1]}/${o.ano}, pela escala. No DSR, confira os feriados da sua cidade.`;
   calc();guardarHoras({mexido:false,texto:String(tx).trim()});anotarLiquido();return true;
@@ -501,6 +514,7 @@ function readConfig(){updateCur(c=>{
   renderReaj();$("pvAviso").classList.toggle("hide",!previa||tipo==="recibo");
   const anoC=+($("comp").value||"").split("/")[1]||LEGAL.ano;$("anoMsg").classList.toggle("hide",anoC<=LEGAL.ano);
   $("anoMsg").textContent=`Valor aproximado: tabelas de INSS e IRRF ainda de ${LEGAL.ano}.`;
+  $("save").textContent=previa&&tipo!=="recibo"?"Salvar pela escala":"Salvar pelo ponto";
   $("horasTit").textContent=tipo==="recibo"?"Mês do pagamento":"Horas do mês";
   [["abaMensal","mensal"],["abaFerias","ferias"]].forEach(([id,a])=>a===aba?$(id).setAttribute("aria-current","page"):$(id).removeAttribute("aria-current"));
   $("horasBox").classList.toggle("hide",tipo==="recibo");$("ferCard").classList.toggle("hide",tipo==="normal");
@@ -520,7 +534,9 @@ function calc(){
   $("turnoVal").textContent=c.turnoOn?BRL(turnoCheio):"—";
   const hora=(c.salario+turnoCheio)/(parseFloat(c.base)||180);
   const f={...FER0,...c.fer},R=acerto||soRecibo?recibo(c,f):null;
-  const diasTrab=acerto?30-f.dias:30,salario=c.salario*diasTrab/30,turno=turnoCheio*diasTrab/30;
+  // mês com férias: salário e turno só dos dias trabalhados; as férias já foram pagas no recibo
+  const dfer=tipo==="normal"?Math.min(Math.max(Math.round(+$("ferd").value||0),0),30):0;
+  const diasTrab=acerto?30-f.dias:30-dfer,salario=c.salario*diasTrab/30,turno=turnoCheio*diasTrab/30;
   const h100=+$("he100").value||0,h50=+$("he50").value||0,hnot=+$("noturno").value||0,hsob=+$("sob").value||0;
   // a compensação só abate as horas de 50%; o que faltar é descontado do salário no próprio mês
   const hcomp=Math.max(+$("hcomp").value||0,0),h50pg=Math.max(h50-hcomp,0),hdev=Math.max(hcomp-h50,0);
@@ -562,7 +578,7 @@ function calc(){
       D("","Provisão de descontos",R.prov)+D("","Provisão de previdência",vneos):
     V(N(diasTrab),"Salário mensal",salario)+V("","Reembolso graduação",reemb)+
     V(N(ute),"DSR s/ horas extras",dsrHE)+V(N(rep),"DSR s/ adicional noturno",dsrNot)+
-    V("","Adicional de turno",turno)+V(N(hsob),"Hora sobreaviso",sob)+V(N(h100),"Hora extra 100%",he100)+
+    V(dfer?N(diasTrab):"","Adicional de turno",turno)+V(N(hsob),"Hora sobreaviso",sob)+V(N(h100),"Hora extra 100%",he100)+
     V(N(h50pg),"Hora extra 50%",he50)+V(N(hnot),"Adicional noturno",nott)+ferias+V("","Devolução das provisões do recibo",estorno)+
     V(N(c.dis?.pct)+"%","Retroativo do dissídio",RT.v)+
     D(N(hdev),"Horas devidas no mês",falta)+D(aliq(LEGAL.inss,baseInss),"INSS",vinss)+D(aliq(LEGAL.irrf,baseIR),"Imposto de renda (IRRF)",virrf)+
@@ -578,25 +594,40 @@ function calc(){
     `<tfoot><tr><td></td><td>TOTAIS</td><td>${M(prov)}</td><td>${M(totDesc)}</td></tr></tfoot></table></div>`+
     (verLiq?`<div class="hint">Hora base ${BRL(hora)} · HE100 ${BRL(hora*2)}/h · noturno ${BRL(hora*0.2*LEGAL.notFator)}/h · fator DSR ${rep}/${ute}</div>`:"");
   // lista do celular: os mesmos valores do holerite, um por linha
-  const L=([q,l,v],k)=>`<div class="res ${k}"><span>${l}${/^Hora|^Adicional noturno/.test(l)?`<small>${q} h</small>`:""}</span><span class="v">${M(v)}</span></div>`;
+  const L=([q,l,v],k)=>`<div class="res ${k}"><span>${l}${/^Hora|^Adicional noturno/.test(l)?`<small>${q} h</small>`:dfer&&/^Salário mensal|^Adicional de turno/.test(l)?`<small>${diasTrab} dias</small>`:""}</span><span class="v">${M(v)}</span></div>`;
   $("valores").innerHTML=ganhos.length?ganhos.map(x=>L(x,"")).join("")+`<div class="res tot"><span>Total de ganhos</span><span class="v">${M(prov)}</span></div>`+
     descs.map(x=>L(x,"des")).join("")+`<div class="res tot des"><span>Total de descontos</span><span class="v">${M(totDesc)}</span></div>`:'<div class="hint">Preencha o salário para ver os valores.</div>';
+  $("ferMsg").classList.toggle("hide",!dfer);$("ferMsg").textContent=`${dfer} ${dfer===1?"dia":"dias"} de férias: já ${dfer===1?"pago":"pagos"} no recibo, não ${dfer===1?"entra":"entram"} aqui. No mês da gratificação, a diferença para o holerite é maior.`;
   $("liq").textContent=verLiq?BRL(liq):"R$ ••••";{const w=mesTrab($("comp").value);$("liqMes").textContent=w?`Pago em ${$("comp").value.toLowerCase()}`+(soRecibo?"":` · horas de ${MESES[w.mes-1].toLowerCase()}`):"";}$("perfRes").textContent=c.salario>0?(verLiq?BRL(c.salario)+" · ":"")+(c.escala||""):"preencha o salário";
   return {prov,vinss,vneos,virrf,liq,tipo,dsr:dsrHE+dsrNot,tur:turno};
 }
 
+const MESREF=r=>r.mes||String(r.comp||"-").split(" · ")[0];
+// junta os registros do mesmo mês: o último pela escala, o último pelo ponto e o valor real digitado
+function mesesHist(){const g=new Map();
+  hist().forEach((r,i)=>{const k=MESREF(r)+"|"+(r.tipo||"normal");if(!g.has(k))g.set(k,{k,mes:MESREF(r),tipo:r.tipo||"normal",real:""});
+    const m=g.get(k);m[r.previa?"escala":"ponto"]={...r,i};if(r.real!=null&&r.real!=="")m.real=r.real;});
+  const ord=m=>{const [n,a]=m.mes.split("/"),i=MESES.indexOf(n);return i<0?-1:+a*12+i;};
+  return [...g.values()].sort((a,b)=>ord(b)-ord(a)).map(m=>{const base=m.ponto||m.escala,real=parseFloat(m.real);return {...m,base,dif:isNaN(real)?null:cent(real-base.liq)};});}
 function renderHist(){
-  const h=hist(),tb=$("hist").querySelector("tbody");tb.innerHTML="";
-  h.forEach((r,i)=>{const dif=(r.real!=null&&r.real!=="")?(parseFloat(r.real)-r.liq):null;
-    const over=dif!=null&&Math.abs(dif)>TOL;
-    const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${r.comp||"-"}</td><td>${BRL(r.prov)}</td><td>${BRL(r.vinss)}</td><td>${BRL(r.vneos)}</td><td>${BRL(r.virrf)}</td><td>${BRL(r.liq)}</td>
-      <td><input type="number" step="0.01" value="${r.real??""}" data-i="${i}" class="realIn"></td>
-      <td class="${dif==null?"":(over?"bad":"good")}">${dif==null?"—":(over?"⚠ ":"")+BRL(dif)}</td>
-      <td>${over?`<button class="rep" data-r="${i}">Reportar</button>`:""}<button class="del" data-d="${i}">✕</button></td>`;tb.appendChild(tr);});
-  tb.querySelectorAll(".realIn").forEach(inp=>inp.onchange=e=>{const h=hist();h[e.target.dataset.i].real=e.target.value;setHist(h);renderHist();});
-  tb.querySelectorAll(".del").forEach(b=>b.onclick=e=>{const h=hist();h.splice(e.target.dataset.d,1);setHist(h);renderHist();});
-  tb.querySelectorAll(".rep").forEach(b=>b.onclick=e=>reportRow(parseInt(e.target.dataset.r)));
+  const esc=t=>String(t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])),box=$("hist"),lista=mesesHist();
+  const D=v=>(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}),val=x=>x?D(x.liq):"—";
+  const aberto=new Set([...box.querySelectorAll("details[open]")].map(d=>d.dataset.k));
+  const LIN=[["Hora extra 100% (h)",x=>x.inp?.he100],["Hora extra 50% (h)",x=>x.inp?.he50],["Compensadas (h)",x=>x.inp?.hcomp],["Noturno (h)",x=>x.inp?.noturno],["Sobreaviso (h)",x=>x.inp?.sob],["Dias de férias",x=>x.inp?.ferd,1],
+    ["Total de ganhos",x=>x.prov],["INSS",x=>x.vinss],["Imposto de renda",x=>x.virrf],["Previdência",x=>x.vneos],["Líquido",x=>x.liq]];
+  box.innerHTML=lista.map((m,n)=>{const over=m.dif!=null&&Math.abs(m.dif)>TOL,mes=esc(m.mes),q=m.ponto?"ponto":"escala";
+    const linhas=LIN.map(([l,f,dia])=>{const a=m.escala?+f(m.escala)||0:null,b=m.ponto?+f(m.ponto)||0:null;if(!a&&!b)return "";const c=v=>v==null?"—":dia?v:D(v);return `<tr><td>${l}</td><td>${c(a)}</td><td>${c(b)}</td></tr>`;}).join("");
+    return `<div class="mes"><div class="mes-tit"><span>${mes}${{recibo:" · recibo de férias",acerto:" · com férias"}[m.tipo]||""}</span><button class="del" data-n="${n}" aria-label="Apagar ${mes}">✕</button></div>
+      <div class="mes-tres"><div><small>Escala</small><b>${val(m.escala)}</b></div><div><small>Ponto</small><b>${val(m.ponto)}</b></div>
+      <div><small><label for="real${n}">Real (holerite)</label></small><input type="number" inputmode="decimal" step="0.01" id="real${n}" class="realIn" data-n="${n}" value="${esc(m.real)}" placeholder="digite"></div></div>
+      ${m.dif==null?"":`<div class="mes-dif ${over?"bad":"good"}"><span>${over?"⚠ ":""}${m.dif===0?"Igual ao real":`Veio ${D(Math.abs(m.dif))} ${m.dif>0?"a mais":"a menos"} que o cálculo pel${q==="ponto"?"o ponto":"a escala"}`}</span>${over?`<button class="rep" data-n="${n}">Reportar</button>`:""}</div>`}
+      <details data-k="${esc(m.k)}"${aberto.has(m.k)?" open":""}><summary>Ver detalhes</summary><table><thead><tr><th></th><th>Escala</th><th>Ponto</th></tr></thead><tbody>${linhas}</tbody></table></details></div>`;}).join("")||'<div class="hint">Nenhum mês salvo ainda.</div>';
+  $("confHint").textContent=lista.length?"O mês é o do pagamento. Em Real, digite o líquido que veio no holerite. Diferença acima de R$ 100 fica vermelha.":"";
+  const doMes=m=>r=>MESREF(r)+"|"+(r.tipo||"normal")===m.k;
+  box.querySelectorAll(".realIn").forEach(e=>e.onchange=()=>{const eh=doMes(lista[e.dataset.n]);setHist(hist().map(r=>eh(r)?{...r,real:e.value}:r));renderHist();});
+  box.querySelectorAll(".del").forEach(b=>b.onclick=()=>{if(b.textContent==="✕"){b.textContent="Apagar?";setTimeout(()=>{if(b.isConnected)b.textContent="✕";},2500);return;}
+    const eh=doMes(lista[b.dataset.n]);setHist(hist().filter(r=>!eh(r)));renderHist();});
+  box.querySelectorAll(".rep").forEach(b=>b.onclick=()=>reportRow(lista[b.dataset.n].base.i));
 }
 
 function reportRow(i){
@@ -650,16 +681,19 @@ addEventListener("pageshow",e=>{if(e.persisted){lerOlho();calc();}});
 function refresh(){$("renRow").classList.add("hide");buildTabs();fillConfig();carregarHoras();calc();renderHist();anotarLiquido();}
 
 // eventos
-["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","rep","ute","comp","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
+["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","ferd","rep","ute","comp","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
 ["turnoOn","neosOn","reembOn","dOn"].forEach(k=>$(k).addEventListener("change",calc));
 $("base").addEventListener("change",calc);
 $("pvOk").onclick=()=>importarPrevia($("pvTx").value);
-$("pvFim").onclick=()=>{previa=false;$("pvMsg").textContent="";calc();guardarHoras();anotarLiquido();};
+$("pvFim").onclick=()=>{previa=false;$("salvoMsg").textContent="";$("pvMsg").textContent="";calc();guardarHoras();anotarLiquido();};
 $("pvTroca").onclick=()=>importarPrevia(pvEspera);
 $("barraHol").onclick=e=>{e.preventDefault();scrollTo(0,0);};
-$("comp").addEventListener("change",()=>{carregarHoras();calc();anotarLiquido();});
+$("comp").addEventListener("change",()=>{$("salvoMsg").textContent="";carregarHoras();calc();anotarLiquido();});
 // roda depois do cálculo de cada campo
-document.addEventListener("input",e=>{if(HORAS.includes(e.target.id))guardarHoras({mexido:true});anotarLiquido();});
+document.addEventListener("input",e=>{const id=e.target.id;
+  // digitou horas do espelho: deixa de ser prévia da escala
+  if(previa&&["he100","he50","hcomp","noturno","sob"].includes(id)){previa=false;calc();}
+  if(HORAS.includes(id))guardarHoras({mexido:true});$("salvoMsg").textContent="";anotarLiquido();});
 document.addEventListener("change",e=>{if(e.target.id!=="comp")anotarLiquido();});
 addEventListener("hashchange",previaDoLink);
 document.querySelectorAll("input[type=number]").forEach(i=>i.inputMode="decimal");
@@ -682,11 +716,25 @@ $("escala").addEventListener("change",()=>{const e=ESCALAS[$("escala").value];if
 $("renProf").onclick=()=>{$("perfCard").open=true;$("renInput").value=cur().nome;$("renRow").classList.remove("hide");$("renInput").focus();$("renInput").select();};
 $("renOk").onclick=()=>{const v=$("renInput").value.trim();if(v){updateCur(c=>c.nome=v);}$("renRow").classList.add("hide");refresh();};
 $("renInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("renOk").click();}});
-$("save").onclick=()=>{const r=calc();const h=hist();
+// um registro do mês, pela escala (prev) ou pelo ponto
+function registro(prev){const r=calc();
   const V=id=>{const e=$(id);return e?e.value:"";};
-  const inp={salario:V("salario"),turnoOn:$("turnoOn").checked,turnoPct:V("turnoPct"),base:V("base"),he100:V("he100"),he50:V("he50"),hcomp:V("hcomp"),noturno:V("noturno"),sob:V("sob"),rep:V("rep"),ute:V("ute"),reembOn:$("reembOn").checked,reemb:V("reemb"),benef:V("benef")};
-  const mes=$("comp").value||new Date().toLocaleDateString("pt-BR");
-  h.push({comp:mes+({recibo:" · recibo férias",acerto:" · com férias"}[r.tipo]||"")+(previa&&r.tipo!=="recibo"?" · prévia":""),mes,previa:previa&&r.tipo!=="recibo",tipo:r.tipo,dsr:r.dsr,tur:r.tur,prov:r.prov,vinss:r.vinss,vneos:r.vneos,virrf:r.virrf,liq:r.liq,real:"",inp});setHist(h);renderHist();};
+  const inp={salario:V("salario"),turnoOn:$("turnoOn").checked,turnoPct:V("turnoPct"),base:V("base"),he100:V("he100"),he50:V("he50"),hcomp:V("hcomp"),noturno:V("noturno"),sob:V("sob"),ferd:V("ferd"),rep:V("rep"),ute:V("ute"),reembOn:$("reembOn").checked,reemb:V("reemb"),benef:V("benef")};
+  const mes=$("comp").value,pv=prev&&r.tipo!=="recibo";
+  return {comp:mes+({recibo:" · recibo férias",acerto:" · com férias"}[r.tipo]||"")+(pv?" · prévia":""),mes,previa:pv,tipo:r.tipo,dsr:r.dsr,tur:r.tur,prov:r.prov,vinss:r.vinss,vneos:r.vneos,virrf:r.virrf,liq:r.liq,real:"",inp};}
+$("save").onclick=()=>{
+  if(!(cur().salario>0)){$("salvoMsg").textContent="Preencha o salário no perfil antes de salvar.";return;}
+  const mes=$("comp").value,novo=registro(previa),novos=[novo];let h=hist();
+  const igual=(a,b)=>MESREF(a)===b.mes&&(a.tipo||"normal")===b.tipo;
+  // salvando pelo ponto, guarda junto o que a escala tinha enviado para este mês
+  if(!novo.previa&&novo.tipo==="normal"&&!h.some(x=>igual(x,novo)&&x.previa)){
+    const tx=load(chaveHoras(),{})[mes]?.texto,o=tx?lerPrevia(tx):{erro:1};
+    if(!o.erro){const antes=HORAS.map(id=>$(id).value);
+      Object.entries({he100:o.he100,he50:o.he50,hcomp:0,noturno:o.noturno,sob:o.sobreaviso,ferd:o.ferias??$("ferd").value}).forEach(([id,v])=>$(id).value=v);
+      novos.unshift(registro(true));HORAS.forEach((id,i)=>$(id).value=antes[i]);calc();}}
+  const real=h.filter(x=>igual(x,novo)&&x.real!=null&&x.real!=="").pop()?.real??"";
+  novos.forEach(n=>{n.real=real;h=h.filter(x=>!(igual(x,n)&&!!x.previa===n.previa));h.push(n);});
+  setHist(h);renderHist();$("salvoMsg").textContent=`${mes} salvo ${novo.previa?"pela escala":"pelo ponto"}. Veja no Histórico.`;};
 // soma 12 meses pagos a partir do escolhido; se o mês foi salvo duas vezes, vale o último
 $("fHist").onclick=()=>{const op=[...$("fIni").options].map(o=>o.value),i=op.indexOf($("fIni").value),meses=op.slice(i,i+12),t={h100:0,h50:0,not:0,sob:0,dsr:0,tur:0};let n=0;
   const n2=v=>parseFloat(v)||0;
@@ -699,8 +747,8 @@ $("fHist").onclick=()=>{const op=[...$("fIni").options].map(o=>o.value),i=op.ind
   calc();};
 let clrArm=false;
 $("clear").onclick=()=>{if(!clrArm){clrArm=true;$("clear").textContent="Confirmar limpar?";setTimeout(()=>{clrArm=false;$("clear").textContent="Limpar histórico deste perfil";},2500);return;}setHist([]);renderHist();clrArm=false;$("clear").textContent="Limpar histórico deste perfil";};
-$("csv").onclick=()=>{const h=hist();let s="Competencia;Bruto;INSS;NEOS;IRRF;Liquido calc;Liquido real;Diferenca\n";
-  h.forEach(r=>{const dif=(r.real!==""&&r.real!=null)?(parseFloat(r.real)-r.liq):"";s+=[r.comp,r.prov,r.vinss,r.vneos,r.virrf,r.liq,r.real,dif].map(x=>typeof x==="number"?x.toFixed(2).replace(".",","):x).join(";")+"\n";});
+$("csv").onclick=()=>{let s="Mes do pagamento;Liquido escala;Liquido ponto;Liquido real;Diferenca;Bruto;INSS;NEOS;IRRF\n";
+  mesesHist().forEach(m=>{const b=m.base,re=parseFloat(m.real);s+=[m.mes,m.escala?.liq??"",m.ponto?.liq??"",isNaN(re)?"":re,m.dif??"",b.prov,b.vinss,b.vneos,b.virrf].map(x=>typeof x==="number"?x.toFixed(2).replace(".",","):x).join(";")+"\n";});
   const box=$("csvBox");box.classList.remove("hide");box.value=s;box.select();try{document.execCommand("copy");}catch(e){}
   try{navigator.clipboard.writeText(s);}catch(e){}};
 $("theme").onclick=()=>{const r=document.documentElement,c=r.getAttribute("data-theme");
