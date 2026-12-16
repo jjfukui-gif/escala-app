@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Escala de Turno</title>
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,18 +14,24 @@
     body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f2f2f7;color:#1c1c1e;min-height:100vh;padding-bottom:80px}
 
     /* ── Header ── */
-    .header{background:#fff;padding:12px 16px;padding-top:max(16px,env(safe-area-inset-top));border-bottom:1px solid #e5e5ea;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
-    .header-center{display:flex;align-items:center;gap:6px}
+    .header{background:#fff;padding:12px 8px;padding-top:max(16px,env(safe-area-inset-top));border-bottom:1px solid #e5e5ea;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+    .header-center{display:flex;align-items:center;flex:1;min-width:0;justify-content:center}
     .nav-btn{background:none;border:none;font-size:22px;cursor:pointer;color:#007aff;padding:4px 8px;line-height:1}
-    .month-label{font-size:16px;font-weight:700;min-width:170px;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px}
+    .month-label{font-size:16px;font-weight:700;min-width:0;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
     .month-label .ml-month{color:#007aff;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
     .month-label .ml-year{color:#007aff;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
     .icon-btn{background:none;border:none;font-size:22px;cursor:pointer;color:#007aff;padding:4px}
 
+    .test-bar{background:#ff9500;color:#1c1c1e;font-size:12px;font-weight:700;text-align:center;padding:4px 8px}
+    @media(max-width:389px){.month-label{font-size:14px;gap:3px}.nav-btn{padding:4px 5px}.icon-btn,.share-btn{font-size:19px;padding:4px 2px}}
+
     /* ── Tabs ── */
-    .tabs{display:flex;background:#fff;border-bottom:1px solid #e5e5ea}
-    .tab{flex:1;padding:8px;text-align:center;font-size:12px;font-weight:600;color:#8e8e93;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
-    .tab.active{color:#007aff;border-bottom-color:#007aff}
+    /* Abas como botões separados: desenho em cima, nome embaixo */
+    .tabs{display:flex;gap:8px;background:#fff;border-bottom:1px solid #e5e5ea;padding:8px 10px}
+    .tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:5px 2px;font:inherit;font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;color:#3a3a3c;background:#f2f2f7;border:1px solid #d1d1d6;border-radius:12px;cursor:pointer;transition:background .2s,color .2s}
+    .tab span{font-size:17px;line-height:1.1}
+    .tab:active{transform:scale(.96)}
+    .tab.active{color:#fff;background:#007aff;border-color:#007aff}
 
     /* ── Legend ── */
     .legend{background:#fff;padding:6px 12px;border-bottom:1px solid #e5e5ea;display:flex;gap:10px;flex-wrap:wrap}
@@ -36,7 +42,7 @@
     .calendar{padding:6px}
     .weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-bottom:3px}
     .weekday{text-align:center;font-size:11px;font-weight:600;color:#8e8e93;padding:3px 0}
-    .days-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+    .days-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:66px;gap:2px} /* todas as semanas com a mesma altura */
 
     /* Day cell — full color background */
     .day-cell{background:#f0f0f5;border-radius:10px;padding:5px 4px;min-height:66px;cursor:pointer;position:relative;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s;-webkit-user-select:none;user-select:none}
@@ -45,7 +51,7 @@
     .day-cell.today{box-shadow:0 0 0 2.5px #007aff}
 
     /* Edit pencil hint */
-    .day-edit-hint{position:absolute;bottom:3px;right:3px;font-size:9px;opacity:.5;line-height:1}
+    .day-edit-hint{position:absolute;top:21px;left:5px;font-size:8px;opacity:.5;line-height:1}
 
     .day-number{font-size:13px;font-weight:700;line-height:1.2;padding:1px 3px}
     .day-cell.today .day-number{color:#007aff}
@@ -53,6 +59,59 @@
     .day-shift{font-size:11px;font-weight:800;text-align:center;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
     .day-shift .se{font-size:18px}
     .day-note-dot{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.3)}
+
+    /* Convocação: moldura e etiqueta vermelhas sobre a cor do turno */
+    .day-cell.conv::after{content:'';position:absolute;inset:0;border:4px solid #d50000;border-radius:10px;pointer-events:none}
+    .conv-tag{background:#d50000;color:#fff;border-radius:5px;padding:2px 5px;font-size:10px}
+    /* Feriado */
+    .hol-tag{position:absolute;top:4px;right:4px;background:#1c1c1e;color:#fff;font-size:8px;font-weight:800;line-height:1;padding:3px 4px;border-radius:4px;letter-spacing:.3px}
+    .hol-tag~.day-note-dot{top:19px}
+    .day-cell.conv .hol-tag{top:6px;right:6px}
+    .month-ot{background:#fff;border-top:1px solid #e5e5ea;padding:12px 16px;font-size:14px;line-height:1.7}
+    .ot-row{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+    .ot-row span:last-child{font-weight:600}
+    .ot-head{font-size:15px;font-weight:700;margin-bottom:2px}
+    .ot-head small{font-weight:400;color:#6c6c70}
+    .ot-sum{border-top:1px solid #e5e5ea;margin-top:4px;padding-top:4px}
+    .ot-sum+.ot-head{margin-top:16px}
+    .ot-row small{color:#6c6c70}
+    /* Sobreaviso: moldura e tarja verde-petróleo. Na convocação a moldura vermelha prevalece */
+    /* A tarja cabe na mesma altura: o número fica solto no canto e o turno sobe */
+    .day-cell.oncall{padding:0}
+    .day-cell.oncall .day-number{position:absolute;top:5px;left:4px}
+    .day-cell.oncall .day-shift{padding:20px 0 18px}
+    .day-cell.oncall .se{display:none}
+    .day-cell.oncall .agenda-dot{top:24px;left:auto;right:6px}
+    .day-cell.oncall .day-edit-hint{top:7px;left:23px}
+    .day-cell.oncall:not(.conv)::after{content:'';position:absolute;inset:0;border:3px solid #00695c;border-radius:10px;pointer-events:none}
+    .onc-tag{position:absolute;left:0;right:0;bottom:0;background:#00695c;color:#fff;font-size:8.5px;font-weight:800;line-height:1;text-align:center;padding:4px 0 5px;border-radius:0 0 10px 10px;white-space:nowrap;overflow:hidden}
+    .day-cell.conv .onc-tag{left:4px;right:4px;bottom:4px;padding:3px 0;border-radius:0 0 6px 6px}
+    .hol-group{border-bottom:1px solid #f2f2f7}
+    .hol-group summary{display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;list-style:none}
+    .hol-group summary::-webkit-details-marker{display:none}
+    .hol-group summary::after{content:'›';margin-left:auto;font-size:20px;color:#8e8e93}
+    .hol-group[open] summary::after{transform:rotate(90deg)}
+    .hol-group small,.hol-item small{font-size:12px;font-weight:400;color:#6c6c70}
+    .hol-group summary small{display:block;margin-top:2px}
+    .hol-group input,.hol-item input{width:22px;height:22px;flex:none;accent-color:#007aff}
+    .hol-item{display:flex;align-items:center;gap:10px;padding:9px 16px 9px 34px;font-size:14px;border-top:1px solid #f2f2f7}
+    .hol-remove{background:none;border:none;color:#d50000;font-size:14px;padding:10px 34px;cursor:pointer}
+    .hol-btn{border:none;border-radius:12px;background:#007aff;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer}
+    #city-result{font-size:13px;line-height:1.5;color:#3a3a3c;padding:0 4px}
+    #city-result:not(:empty){margin-bottom:8px}
+    .city-hit{display:block;width:100%;text-align:left;background:#fff;border:none;border-radius:10px;padding:12px 14px;margin-top:6px;font-size:15px;color:#007aff;cursor:pointer}
+    #local-hols:empty{display:none}
+    #month-preview{background:#fff;padding:16px}
+    #month-preview .save-btn{margin:14px 0 8px}
+    .pv-title{font-size:18px;font-weight:700;margin-bottom:10px}
+    .pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .pv-box{background:#f2f2f7;border-radius:12px;padding:12px}
+    .pv-box b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+    .pv-box span{font-size:13px;color:#6c6c70}
+    .ot-from{font-size:13px;font-weight:600;color:#6c6c70;margin-bottom:8px}
+    .pv-note{font-size:12px;line-height:1.4;color:#6c6c70;margin-top:8px}
+    .hol-list{background:#fff;border-top:1px solid #e5e5ea;padding:10px 16px;font-size:13px;line-height:1.6}
+    .hol-list b{color:#1c1c1e}
 
     /* Convocação badge */
     .day-conv-badge{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.25);color:#fff;font-size:8px;font-weight:800;padding:1px 4px;border-radius:4px;line-height:1.4}
@@ -67,6 +126,9 @@
     .s-night     {background:#B39DDB;color:#311B92}
     .s-night .day-number{color:#311B92}
     .s-night.sunday .day-number{color:#4527a0}
+    .s-fixed     {background:#FFCC80;color:#6d3200}
+    .s-fixed .day-number{color:#6d3200}
+    .s-fixed.sunday .day-number{color:#bf360c}
     .s-off       {background:#A5D6A7;color:#1B5E20}
     .s-off .day-number{color:#1B5E20}
     .s-off.sunday .day-number{color:#c62828}
@@ -84,8 +146,8 @@
     .day-cell.today.s-off{box-shadow:0 0 0 2.5px #007aff}
 
     /* ── Summary ── */
-    .summary{background:#fff;border-top:1px solid #e5e5ea;padding:10px 16px;display:flex;gap:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
-    .summary-item{display:flex;flex-direction:column;align-items:center;min-width:56px;padding:0 8px}
+    .summary{background:#fff;border-top:1px solid #e5e5ea;padding:10px 16px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 0}
+    .summary-item{display:flex;flex-direction:column;align-items:center;flex:0 0 auto;min-width:56px;padding:0 8px}
     .summary-item+.summary-item{border-left:1px solid #e5e5ea}
     .summary-num{font-size:20px;font-weight:700}
     .summary-lbl{font-size:9px;color:#8e8e93;margin-top:1px;white-space:nowrap}
@@ -110,9 +172,6 @@
     .share-btn{background:none;border:none;font-size:22px;cursor:pointer;color:#007aff;padding:4px}
 
     /* ── FAB (Convocação button) ── */
-    .fab{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));right:20px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-    .fab-main{background:#8e24aa;color:#fff;border:none;border-radius:20px;padding:14px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(142,36,170,.45);display:flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .15s}
-    .fab-main:active{transform:scale(.94)}
 
     /* ── Vacation view ── */
     .vacation-view{padding:14px;display:none}
@@ -198,7 +257,6 @@
     .save-btn:active{background:#005ec4}
     .danger-btn{width:100%;background:#fff;color:#ff3b30;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:600;cursor:pointer;margin-top:8px}
     .info-box{background:#e8f4fd;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#1a5276;line-height:1.5}
-    .info-purple{background:#f3e5f5;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#4a148c;line-height:1.5}
 
     /* Vacation range */
     .range-row{display:flex;gap:8px;margin-bottom:14px}
@@ -208,7 +266,28 @@
     .vac-name-input{width:100%;background:#fff;border:none;border-radius:12px;padding:14px 16px;font-size:15px;outline:none;font-family:inherit;margin-bottom:14px}
 
     /* Convocação quick modal */
-    .conv-date-input{width:100%;background:#fff;border:none;border-radius:12px;padding:14px 16px;font-size:15px;outline:none;color:#007aff;cursor:pointer;margin-bottom:14px;display:block}
+
+    .sub-item.blocked{cursor:default;background:#f2f2f7}
+    .sub-item.blocked .sub-dot,.sub-item.blocked .sub-label,.sub-item.blocked .sub-time{opacity:.45}
+    .option-item.blocked{cursor:default;background:#f2f2f7}
+    .option-item.blocked .option-dot,.option-item.blocked .option-label,.option-item.blocked .option-sub{opacity:.45}
+    .rest-warn{background:#fdecea;color:#b3261e;font-size:13px;line-height:1.5;padding:10px 16px;border-top:1px solid #f5c6c2}
+    .no-mark{color:#b3261e;font-size:18px;font-weight:700}
+    .option-item.blocked,.sub-item.blocked{cursor:pointer}
+    .rule-ask{background:#fdecea;border-left:4px solid #b3261e;padding:12px 14px;font-size:13px;line-height:1.45;color:#5f1711}
+    .rule-ask b{display:block;font-size:14px;margin-bottom:2px}
+    .rule-ask div{display:flex;gap:8px;margin-top:10px}
+    .rule-ask button{flex:1;min-height:44px;border-radius:10px;border:1px solid #b3261e;background:#fff;color:#b3261e;font:inherit;font-weight:700;cursor:pointer}
+    .rule-ask button:first-child{background:#f2f2f7;border-color:#d1d1d6;color:#1c1c1e}
+    .more-opts{margin-bottom:14px}
+    .more-opts summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600;color:#007aff;cursor:pointer}
+    .more-opts summary::after{content:'›';margin-left:6px;font-size:18px;transition:transform .2s}
+    .more-opts[open] summary::after{transform:rotate(90deg)}
+    .sub-block{font-size:12px;color:#b3261e;margin-top:3px;line-height:1.35}
+    .conv-warn{background:#fff3cd;color:#856404;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.5}
+    .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1c1c1e;color:#fff;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:600;z-index:80;width:max-content;max-width:90vw;text-align:center}
+    .toast.hidden{display:none}
+    .agenda-cal{background:#e8f4fd;color:#007aff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px}
 
     /* Agenda */
     .agenda-card{background:#fff;border-radius:12px;padding:14px 16px;display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
@@ -221,7 +300,23 @@
     .agenda-shift{font-size:12px;font-weight:600;margin-top:3px}
     .agenda-alert{font-size:11px;color:#007aff;margin-top:3px}
     .agenda-delete{background:none;border:none;font-size:20px;color:#ff3b30;cursor:pointer;padding:4px;flex-shrink:0}
-    .agenda-dot{position:absolute;bottom:3px;left:3px;width:6px;height:6px;border-radius:50%;background:#007aff}
+    .agenda-dot{position:absolute;top:33px;left:6px;width:6px;height:6px;border-radius:50%;background:#007aff}
+    @media(max-width:389px){.hol-tag{font-size:7px;padding:2px 3px}.onc-tag{font-size:8px}.day-cell.conv .onc-tag{font-size:7.5px}}
+    /* Barra Escala | Holerite e líquido previsto */
+    .barra{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;background:#fff;border-top:1px solid #d1d1d6;padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
+    .barra a{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border:1px solid #d1d1d6;border-radius:12px;background:#f2f2f7;font-size:14.5px;font-weight:700;color:#1c1c1e;text-decoration:none}
+    .barra a span{font-size:19px;line-height:1}
+    .barra a:active{opacity:.7}
+    .barra a[aria-current]{background:#0066d6;border-color:#0066d6;color:#fff}
+    body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+    .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+    .liq-prev{display:flex;align-items:center;border-bottom:1px solid #e5e5ea;background:#fff;padding:0 6px 0 0}
+    .liq-prev button{border:0;background:none;font:inherit;font-size:14px;color:#1c1c1e;cursor:pointer;min-height:44px}
+    .liq-abre{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px 0 16px}
+    .liq-abre b{color:#007aff;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .liq-abre span{text-align:left}
+    .liq-mes{display:block;font-size:12px;color:#6c6c70}
+    .liq-prev .liq-olho{width:44px;display:flex;align-items:center;justify-content:center;color:#6c6c70}
   </style>
 </head>
 <body>
@@ -244,22 +339,27 @@
     </div>
   </div>
 
+  <div class="test-bar" id="test-bar" style="display:none">VERSÃO DE TESTE: não usa nem altera seus dados reais</div>
   <div class="tabs">
-    <div class="tab active" onclick="showTab('calendar')">📅 Calendário</div>
-    <div class="tab" onclick="showTab('vacation')">🏖️ Férias</div>
-    <div class="tab" onclick="showTab('agenda')">📋 Agenda</div>
+    <button class="tab active" onclick="showTab('calendar')"><span aria-hidden="true">📅</span>Calendário</button>
+    <button class="tab" onclick="showTab('hours')"><span aria-hidden="true">⏱️</span>Horas</button>
+    <button class="tab" onclick="showTab('vacation')"><span aria-hidden="true">🏖️</span>Férias</button>
+    <button class="tab" onclick="showTab('agenda')"><span aria-hidden="true">📋</span>Agenda</button>
   </div>
 
   <!-- Calendar tab -->
   <div id="tab-calendar">
+    <div class="liq-prev" id="liq-prev" style="display:none"></div>
     <div class="legend">
       <div class="legend-item"><div class="legend-dot" style="background:#FFF176;border:1px solid #c8a800"></div>Manhã</div>
       <div class="legend-item"><div class="legend-dot" style="background:#F48FB1;border:1px solid #c2185b"></div>Tarde</div>
       <div class="legend-item"><div class="legend-dot" style="background:#B39DDB;border:1px solid #7e57c2"></div>Noite</div>
+      <div class="legend-item" id="legend-fixed" style="display:none"><div class="legend-dot" style="background:#FFCC80;border:1px solid #e65100"></div>Turno fixo</div>
       <div class="legend-item"><div class="legend-dot" style="background:#A5D6A7;border:1px solid #388e3c"></div>Folga</div>
       <div class="legend-item"><div class="legend-dot" style="background:#81D4FA;border:1px solid #0288d1"></div>Férias</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#EF9A9A;border:1px solid #c62828"></div>Feriado</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#CE93D8;border:1px solid #7b1fa2"></div>Convocação</div>
+      <div class="legend-item"><span class="hol-tag" style="position:static">FER</span>Feriado</div>
+      <div class="legend-item"><div class="legend-dot" style="width:14px;height:14px;border-radius:4px;background:#fff;border:3px solid #d50000"></div>Convocação</div>
+      <div class="legend-item"><span class="onc-tag" style="position:static;border-radius:4px;padding:3px 4px">Sobreav.</span>Sobreaviso</div>
     </div>
     <div class="calendar">
       <div class="weekdays">
@@ -269,8 +369,18 @@
         <div class="weekday">Sex</div><div class="weekday">Sáb</div>
       </div>
       <div class="days-grid" id="days-grid"></div>
+      <div id="setup-msg"></div>
     </div>
+    <div class="hol-list" id="hol-list" style="display:none"></div>
+    <div class="rest-warn" id="rest-warn" style="display:none"></div>
+    <div id="conv-open-warn" style="display:none;background:#fff;padding:10px 12px 0"></div>
     <div class="summary" id="month-summary"></div>
+  </div>
+
+  <!-- Horas: resumo do mês, calculadora de holerite e detalhe -->
+  <div id="tab-hours" style="display:none">
+    <div id="month-preview"></div>
+    <div class="month-ot" id="month-overtime" style="display:none"></div>
   </div>
 
   <!-- Agenda tab -->
@@ -280,7 +390,7 @@
       <button class="add-btn" onclick="openAgendaModal()">+ Adicionar</button>
     </div>
     <div id="agenda-notif-bar" style="display:none;background:#fff3cd;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#856404">
-      ⚠️ Ative as notificações para receber alertas dos compromissos.
+      ⚠️ Ative as notificações para receber alertas enquanto o app estiver aberto. Com ele fechado, quem avisa é o calendário do celular.
       <button onclick="requestNotifPermission()" style="margin-left:8px;background:#856404;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer">Ativar</button>
     </div>
     <div class="vac-list" id="agenda-list"></div>
@@ -297,12 +407,6 @@
 </div>
 
 <!-- FAB: Convocação rápida -->
-<div class="fab" id="fab" style="display:none">
-  <button class="fab-main" onclick="openConvocacaoModal()">
-    📢 Lançar Convocação
-  </button>
-</div>
-
 <!-- ══════════════ DAY MODAL ══════════════ -->
 <div class="modal-overlay hidden" id="day-modal">
   <div class="modal">
@@ -310,19 +414,28 @@
       <div>
         <div class="modal-title" id="modal-day-title"></div>
         <div class="modal-subtitle" id="modal-day-sub"></div>
+        <div id="modal-day-hol" style="font-size:13px;font-weight:600;color:#c62828;margin-top:4px"></div>
       </div>
       <button class="modal-close" onclick="closeModal('day-modal')">×</button>
     </div>
     <div class="modal-body">
-      <div class="section-label">Toque para alterar o dia</div>
+      <div class="section-label" id="day-kind"></div>
       <div class="option-list" id="shift-options"></div>
 
-      <!-- Convocação sub-picker (shown when conv selected) -->
+      <!-- Convocação: só em dia de folga -->
       <div id="conv-sub-picker" style="display:none">
-        <div class="section-label">Período da convocação</div>
         <div class="sub-options" id="conv-sub-list"></div>
+        <div id="conv-day-info"></div>
+        <button class="save-btn" id="conv-day-confirm" onclick="confirmDayConv()" style="background:#8e24aa;margin:0 0 14px">Confirmar convocação</button>
       </div>
 
+      <!-- Na folga, o que não é convocação fica recolhido -->
+      <details class="more-opts" id="more-opts">
+        <summary>Outras mudanças: troca, férias ou feriado</summary>
+        <div class="option-list" id="more-options"></div>
+      </details>
+
+      <div id="day-oncall-block"></div>
       <div id="day-agenda-block"></div>
 
       <div class="notes-card">
@@ -332,6 +445,8 @@
     </div>
   </div>
 </div>
+
+<div class="toast hidden" id="toast" role="status"></div>
 
 <!-- Month Picker -->
 <div class="picker-overlay hidden" id="month-picker">
@@ -360,28 +475,30 @@
   </div>
 </div>
 
-<!-- ══════════════ CONVOCAÇÃO RÁPIDA MODAL ══════════════ -->
-<div class="modal-overlay hidden" id="conv-modal">
+<!-- ══════════════ SOBREAVISO MODAL ══════════════ -->
+<div class="modal-overlay hidden" id="oncall-modal">
   <div class="modal">
     <div class="modal-header">
       <div>
-        <div class="modal-title">📢 Lançar Convocação</div>
-        <div class="modal-subtitle">Dia de folga em que foi convocado</div>
+        <div class="modal-title">📟 Sobreaviso</div>
+        <div class="modal-subtitle">Da saída do último turno até a volta ao trabalho</div>
       </div>
-      <button class="modal-close" onclick="closeModal('conv-modal')">×</button>
+      <button class="modal-close" onclick="closeModal('oncall-modal')">×</button>
     </div>
     <div class="modal-body">
-      <div class="info-purple">
-        Use quando for convocado em um dia que seria de <strong>folga</strong>. Selecione a data e o período trabalhado para calcular as horas extras.
+      <div class="section-label">Início</div>
+      <div class="range-row">
+        <div class="range-col"><label>Data</label><input type="date" id="so-d1" onchange="renderOncallInfo()"></div>
+        <div class="range-col"><label>Horário</label><input type="time" id="so-t1" onchange="renderOncallInfo()"></div>
       </div>
-      <div class="section-label">Data da convocação</div>
-      <input type="date" class="conv-date-input" id="conv-date">
-
-      <div class="section-label">Período trabalhado</div>
-      <div class="sub-options" id="conv-modal-sub-list"></div>
-
-      <div id="conv-modal-overtime" style="margin-top:14px"></div>
-      <button class="save-btn" onclick="saveConvocacao()" style="background:#8e24aa">Salvar Convocação</button>
+      <div class="section-label">Fim</div>
+      <div class="range-row">
+        <div class="range-col"><label>Data</label><input type="date" id="so-d2" onchange="renderOncallInfo()"></div>
+        <div class="range-col"><label>Horário</label><input type="time" id="so-t2" onchange="renderOncallInfo()"></div>
+      </div>
+      <div id="so-info"></div>
+      <button class="save-btn" onclick="saveOncall()" style="background:#00695c">Salvar sobreaviso</button>
+      <button class="danger-btn" id="so-delete" onclick="deleteOncall()">Remover sobreaviso</button>
     </div>
   </div>
 </div>
@@ -401,9 +518,10 @@
       <input class="vac-name-input" type="text" id="vac-name" placeholder="Ex: Férias de julho, Recesso...">
       <div class="section-label">Período</div>
       <div class="range-row">
-        <div class="range-col"><label>Início</label><input type="date" id="vac-start"></div>
-        <div class="range-col"><label>Fim</label><input type="date" id="vac-end"></div>
+        <div class="range-col"><label>Início</label><input type="date" id="vac-start" onchange="vacStartChanged()"></div>
+        <div class="range-col"><label>Fim</label><input type="date" id="vac-end" onchange="renderVacDays()"></div>
       </div>
+      <div id="vac-days-info" style="font-size:14px;font-weight:600;color:#2e7d32;padding:0 4px;margin-bottom:14px"></div>
       <button class="save-btn" onclick="saveVacation()">Salvar Férias</button>
     </div>
   </div>
@@ -438,6 +556,13 @@
           </select>
         </div>
       </div>
+      <div class="settings-card" style="margin-bottom:6px">
+        <div class="settings-row">
+          <label for="ag-cal">Pôr no calendário do celular</label>
+          <input type="checkbox" id="ag-cal" checked style="width:22px;height:22px">
+        </div>
+      </div>
+      <div style="font-size:12px;color:#8e8e93;line-height:1.4;padding:0 4px;margin-bottom:14px">É o calendário que avisa com este app fechado. Ao salvar, abra o arquivo e confirme a inclusão.</div>
       <div class="section-label">Observação (opcional)</div>
       <input class="vac-name-input" type="text" id="ag-note" placeholder="Ex: Levar exames, endereço...">
       <button class="save-btn" onclick="saveAgenda()">Salvar compromisso</button>
@@ -446,7 +571,7 @@
 </div>
 
 <!-- ══════════════ CYCLE OVERRIDE MODAL ══════════════ -->
-<div class="modal-overlay hidden" id="cycle-override-modal">
+<div class="modal-overlay hidden" id="cycle-override-modal" style="z-index:55">
   <div class="modal">
     <div class="modal-header">
       <div>
@@ -457,7 +582,7 @@
     </div>
     <div class="modal-body">
       <div class="info-box">
-        Use quando sua escala mudou de posição. O ciclo é recalculado a partir da data escolhida.
+        Use quando sua escala mudou de posição ou de tipo (6×4, 6×3 ou 6×3 fixo). O ciclo é recalculado a partir da data escolhida, e os dias anteriores ficam como estão.
       </div>
       <div class="section-label">Data da mudança</div>
       <div class="settings-card" style="margin-bottom:14px">
@@ -466,13 +591,16 @@
           <input type="date" id="co-date">
         </div>
         <div class="settings-row">
-          <label>Turno nessa data</label>
-          <select id="co-shift">
-            <option value="morning">Manhã</option>
-            <option value="afternoon">Tarde</option>
-            <option value="night" id="co-night-opt">Noite</option>
-            <option value="off">Folga</option>
+          <label>Tipo de escala</label>
+          <select id="co-type" onchange="fillPosSelect('co-shift',this.value,0)">
+            <option value="6x4">6×4</option>
+            <option value="6x3">6×3</option>
+            <option value="6x3f">6×3 horário fixo</option>
           </select>
+        </div>
+        <div class="settings-row">
+          <label>Posição nessa data</label>
+          <select id="co-shift"></select>
         </div>
       </div>
       <button class="save-btn" onclick="saveCycleOverride()">Salvar redefinição</button>
@@ -493,8 +621,9 @@
       </div>
       <div class="section-label">Tipo de escala</div>
       <div class="seg-control" id="type-seg">
-        <button class="seg-btn active" data-t="6x4" onclick="setType('6x4')">6×4 (2M · 2T · 2N)</button>
-        <button class="seg-btn" data-t="6x3" onclick="setType('6x3')">6×3 (3M · 3T)</button>
+        <button class="seg-btn active" data-t="6x4" onclick="setType('6x4')">6×4<br><small>2M · 2T · 2N</small></button>
+        <button class="seg-btn" data-t="6x3" onclick="setType('6x3')">6×3<br><small>3M · 3T</small></button>
+        <button class="seg-btn" data-t="6x3f" onclick="setType('6x3f')">6×3 fixo<br><small>mesmo horário</small></button>
       </div>
       <div class="section-label">Início do ciclo</div>
       <div class="settings-card">
@@ -503,33 +632,65 @@
           <input type="date" id="s-start-date">
         </div>
         <div class="settings-row">
-          <label>Turno nessa data</label>
-          <select id="s-first-shift">
-            <option value="morning">Manhã</option>
-            <option value="afternoon">Tarde</option>
-            <option value="night" id="night-opt">Noite</option>
-            <option value="off">Folga</option>
-          </select>
+          <label>Posição nessa data</label>
+          <select id="s-first-shift"></select>
         </div>
       </div>
       <div class="section-label">Horários dos turnos</div>
+      <div class="settings-card" id="fixed-card">
+        <div class="settings-row"><label>💼 Meu horário — início</label><input type="time" id="t-f-start"></div>
+        <div class="settings-row"><label>💼 Meu horário — fim</label><input type="time" id="t-f-end"></div>
+      </div>
+      <div id="fixed-note" style="font-size:12px;color:#6c6c70;padding:0 4px;margin-bottom:6px">Os horários abaixo só valem para convocações e trocas de turno.</div>
       <div class="settings-card">
         <div class="settings-row"><label>🌅 Manhã — início</label><input type="time" id="t-m-start" value="07:00"></div>
         <div class="settings-row"><label>🌅 Manhã — fim</label><input type="time" id="t-m-end" value="15:30"></div>
         <div class="settings-row"><label>🌆 Tarde — início</label><input type="time" id="t-a-start" value="15:00"></div>
         <div class="settings-row"><label>🌆 Tarde — fim</label><input type="time" id="t-a-end" value="23:18"></div>
         <div class="settings-row" id="night-row-1"><label>🌙 Noite — início</label><input type="time" id="t-n-start" value="23:00"></div>
-        <div class="settings-row" id="night-row-2"><label>🌙 Noite — fim</label><input type="time" id="t-n-end" value="07:00"></div>
+        <div class="settings-row" id="night-row-2"><label>🌙 Noite — fim</label><input type="time" id="t-n-end" value="06:50"></div>
       </div>
       <div class="section-label">Redefinir ciclo a partir de uma data</div>
       <div class="settings-card" id="cycle-overrides-list"></div>
       <button class="save-btn" onclick="openCycleOverrideModal()" style="background:#5c6bc0;margin-bottom:8px">📅 Adicionar redefinição de ciclo</button>
 
       <button class="save-btn" onclick="saveSettings()">Salvar configurações</button>
+      <div class="section-label" style="margin-top:20px">Feriados</div>
+      <div class="info-box">Marcado, o feriado aparece no calendário e conta 100%. <b>Desmarcado, ele sai do calendário e não conta.</b> Deixe marcada só a cidade onde você trabalha. Esta parte é gravada na hora.</div>
+      <div class="settings-card" id="hol-groups"></div>
+
+      <div class="section-label">Buscar outra cidade</div>
+      <div class="range-row" style="margin-bottom:6px">
+        <div class="range-col"><label for="city-q">Cidade</label><input type="text" id="city-q" placeholder="Ex: Jundiaí" onkeydown="if(event.key==='Enter')searchCity()"></div>
+        <button class="hol-btn" onclick="searchCity()">Buscar</button>
+      </div>
+      <div id="city-result" aria-live="polite"></div>
+
+      <div class="section-label">Lançar feriado à mão</div>
+      <div class="settings-card" id="local-hols"></div>
+      <div class="range-row" style="margin-bottom:6px">
+        <div class="range-col"><label for="lh-date">Data</label><input type="date" id="lh-date"></div>
+        <div class="range-col"><label for="lh-name">Nome</label><input type="text" id="lh-name" placeholder="Ex: Padroeiro"></div>
+      </div>
+      <label class="hol-item" style="border:none;padding-left:4px"><input type="checkbox" id="lh-repeat" checked>Repetir todo ano</label>
+      <button class="danger-btn" style="color:#007aff;margin:0 0 8px" onclick="addLocalHol()">Adicionar feriado</button>
+
+      <div class="section-label" style="margin-top:20px">Backup</div>
+      <div class="info-box">Os dados ficam só neste aparelho. Salve um backup de vez em quando e antes de trocar de celular.</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="danger-btn" style="color:#007aff;margin:0" onclick="saveBackup()">Salvar backup</button>
+        <button class="danger-btn" style="color:#007aff;margin:0" onclick="document.getElementById('backup-file').click()">Restaurar</button>
+      </div>
+      <input type="file" id="backup-file" accept=".json,application/json" style="display:none" onchange="restoreBackup(this)">
       <button class="danger-btn" onclick="confirmReset()">Limpar alterações manuais</button>
     </div>
   </div>
 </div>
+
+<nav class="barra" aria-label="Telas do app">
+  <a href="#" aria-current="page" onclick="event.preventDefault();showTab('calendar');scrollTo(0,0)"><span aria-hidden="true">📅</span>Escala</a>
+  <a href="holerite/calculadora-holerite.html" onclick="event.preventDefault();openPayslip()"><span aria-hidden="true">💰</span>Holerite</a>
+</nav>
 
 <script>
 //
@@ -537,11 +698,16 @@
 //
 const CYCLE = {
   '6x4': { len:10, pattern:['morning','morning','afternoon','afternoon','night','night','off','off','off','off'] },
-  '6x3': { len:9,  pattern:['morning','morning','morning','afternoon','afternoon','afternoon','off','off','off'] }
+  '6x3': { len:9,  pattern:['morning','morning','morning','afternoon','afternoon','afternoon','off','off','off'] },
+  '6x3f':{ len:9,  pattern:['fixed','fixed','fixed','fixed','fixed','fixed','off','off','off'] } // sempre no mesmo horário
 };
+const TYPE_NAMES = { '6x4':'6×4', '6x3':'6×3', '6x3f':'6×3 fixo' };
+const WORK = ['morning','afternoon','night','fixed']; // tudo que é turno de trabalho
+// Turnos oferecidos em cada escala, no dia e na convocação
+const PERIODS = { '6x4':['morning','afternoon','night'], '6x3':['morning','afternoon'], '6x3f':['fixed','morning','afternoon','night'] };
 const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const WDAYS  = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
-const DEFAULT_TIMES = { mStart:'07:00', mEnd:'15:30', aStart:'15:00', aEnd:'23:18', nStart:'23:00', nEnd:'07:00' };
+const DEFAULT_TIMES = { mStart:'07:00', mEnd:'15:30', aStart:'15:00', aEnd:'23:18', nStart:'23:00', nEnd:'06:50', fStart:'15:00', fEnd:'23:18' };
 
 function buildMeta(times) {
   function hrs(s, e) {
@@ -552,10 +718,11 @@ function buildMeta(times) {
     morning:    { label:'Manhã',      short:'Manhã',  emoji:'🌅', dot:'#f9a825', bg:'#fff8e1', color:'#f57f17', hours:hrs(times.mStart,times.mEnd),  ts:`${times.mStart}–${times.mEnd}` },
     afternoon:  { label:'Tarde',      short:'Tarde',  emoji:'🌆', dot:'#ef6c00', bg:'#fff3e0', color:'#e65100', hours:hrs(times.aStart,times.aEnd),  ts:`${times.aStart}–${times.aEnd}` },
     night:      { label:'Noite',      short:'Noite',  emoji:'🌙', dot:'#3949ab', bg:'#e8eaf6', color:'#283593', hours:hrs(times.nStart,times.nEnd),  ts:`${times.nStart}–${times.nEnd}` },
+    fixed:      { label:'Turno fixo', short:'Trab.',  emoji:'💼', dot:'#e65100', bg:'#fff3e0', color:'#6d3200', hours:hrs(times.fStart,times.fEnd),  ts:`${times.fStart}–${times.fEnd}`, masc:true },
     off:        { label:'Folga',      short:'Folga',  emoji:'😴', dot:'#bdbdbd', bg:'#f5f5f5', color:'#9e9e9e', hours:0, ts:'—' },
     vacation:   { label:'Férias',     short:'Férias', emoji:'🏖️', dot:'#43a047', bg:'#e8f5e9', color:'#2e7d32', hours:0, ts:'—' },
     holiday:    { label:'Feriado',    short:'Feriado',emoji:'🎉', dot:'#e53935', bg:'#ffebee', color:'#c62828', hours:0, ts:'—' },
-    convocacao: { label:'Convocação', short:'Conv.',  emoji:'📢', dot:'#8e24aa', bg:'#f3e5f5', color:'#6a1b9a', hours:0, ts:'—' },
+    convocacao: { label:'Convocação', short:'Conv.',  emoji:'📢', dot:'#d50000', bg:'#f3e5f5', color:'#6a1b9a', hours:0, ts:'—' },
   };
 }
 
@@ -563,11 +730,15 @@ function buildMeta(times) {
 //  STATE
 //
 let S = {
-  type:'6x4', cycleStart:null, firstShift:'morning',
-  cycleOverrides:[],
+  type:'6x4', cycleStart:null, firstShift:'morning', firstPos:0,
+  cycleOverrides:[],  // [{date, firstShift, pos, type}]
   times:{...DEFAULT_TIMES},
   overrides:{},
+  holOff:['c3504107'],  // grupos ("nac") e feriados ("nac:05-01") desmarcados
+  holCities:[],         // cidades vindas da busca, no formato de HOLIDAY_GROUPS
+  localHols:[],         // lançados à mão: [{md:"MM-DD", name, year?}]; sem year repete todo ano
   vacations:[],
+  oncall:[],  // sobreaviso: [{id, start, end}] com data e hora "AAAA-MM-DDTHH:MM"
   agenda:[],  // [{id, title, date, time, alertMin, note}]
   year:new Date().getFullYear(), month:new Date().getMonth(),
   editing:null, convModalShift:null,
@@ -576,26 +747,66 @@ let S = {
 //
 //  STORAGE
 //
+// Publicado como teste.html, o app usa um espaço separado e não mexe nos dados reais
+const TEST_MODE=/\/teste\.html$/.test(location.pathname);
+const STORE_KEY=TEST_MODE?'escala4-teste':'escala4';
+
 function persist() {
-  localStorage.setItem('escala4', JSON.stringify({
-    type:S.type, cycleStart:S.cycleStart, firstShift:S.firstShift,
+  localStorage.setItem(STORE_KEY, JSON.stringify({
+    type:S.type, cycleStart:S.cycleStart, firstShift:S.firstShift, firstPos:S.firstPos,
     cycleOverrides:S.cycleOverrides,
     times:S.times, overrides:S.overrides, vacations:S.vacations,
-    agenda:S.agenda
+    agenda:S.agenda, oncall:S.oncall,
+    holOff:S.holOff, holCities:S.holCities, localHols:S.localHols
   }));
+}
+// Lê dados gravados ou de um backup, descartando o que estiver malformado
+function applyData(d) {
+  const isD=x=>/^\d{4}-\d{2}-\d{2}$/.test(x), isT=x=>/^\d{2}:\d{2}$/.test(x);
+  const arr=x=>Array.isArray(x)?x:[];
+  const kinds=Object.keys(buildMeta(DEFAULT_TIMES));
+  S.type=CYCLE[d.type]?d.type:'6x4';
+  S.cycleStart=isD(d.cycleStart)?d.cycleStart:null;
+  S.firstPos=validPos(S.type,d.firstPos,d.firstShift);
+  S.firstShift=CYCLE[S.type].pattern[S.firstPos];
+  // Redefinição antiga não guardava o tipo: assume o da escala
+  S.cycleOverrides=arr(d.cycleOverrides).filter(o=>o&&isD(o.date)).map(o=>{
+    const type=CYCLE[o.type]?o.type:S.type, pos=validPos(type,o.pos,o.firstShift);
+    return { date:o.date, type, pos, firstShift:CYCLE[type].pattern[pos] };
+  });
+  S.times={...DEFAULT_TIMES};
+  Object.keys(DEFAULT_TIMES).forEach(k=>{ if(d.times&&isT(d.times[k])) S.times[k]=d.times[k]; });
+  // Versões antigas (sem fStart) gravavam 07:00 como fim padrão da Noite; no espelho é 06:50
+  if(d.times&&!d.times.fStart&&S.times.nStart==='23:00'&&S.times.nEnd==='07:00') S.times.nEnd='06:50';
+  S.holOff=Array.isArray(d.holOff)?d.holOff.filter(x=>typeof x==='string'):['c3504107'];
+  S.holCities=arr(d.holCities).filter(g=>g&&/^c\d{7}$/.test(g.id)&&!HOLIDAY_GROUPS.some(x=>x.id===g.id)).map(g=>({id:g.id,name:String(g.name),scope:String(g.scope||g.name),
+    items:arr(g.items).filter(h=>h&&HOL_KEY.test(h.k)).map(h=>({k:h.k,name:String(h.name||'Feriado')}))}));
+  S.localHols=arr(d.localHols).filter(h=>h&&/^\d{2}-\d{2}$/.test(h.md)).map(h=>({md:h.md,name:String(h.name||'Feriado'),...(Number(h.year)?{year:Number(h.year)}:{})}));
+  holidayCache={};
+  S.overrides={};
+  Object.entries(d.overrides||{}).forEach(([ds,o])=>{
+    if(!isD(ds)||!o) return;
+    const c={...o};
+    if(!kinds.includes(c.type)) c.type=null;
+    if(!WORK.includes(c.convShift)) delete c.convShift;
+    if(!kinds.includes(c.base)) delete c.base;
+    if(c.type||c.note) S.overrides[ds]=c;
+  });
+  S.vacations=arr(d.vacations).filter(v=>v&&isD(v.start)&&isD(v.end)).map((v,i)=>({...v,id:Number(v.id)||i+1}));
+  const isDT=x=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x);
+  S.oncall=arr(d.oncall).filter(o=>o&&isDT(o.start)&&isDT(o.end)&&o.end>o.start).map((o,i)=>({id:Number(o.id)||i+1,start:o.start,end:o.end}));
+  S.agenda=arr(d.agenda).filter(a=>a&&isD(a.date)).map((a,i)=>({...a,id:Number(a.id)||i+1,
+    title:String(a.title||''),time:isT(a.time)?a.time:'',alertMin:Number(a.alertMin)||0}));
 }
 function hydrate() {
   try {
-    const d = JSON.parse(localStorage.getItem('escala4') || localStorage.getItem('escala3') || 'null');
-    if (d) {
-      S.type=d.type||'6x4'; S.cycleStart=d.cycleStart||null; S.firstShift=d.firstShift||'morning';
-      S.cycleOverrides=d.cycleOverrides||[];
-      S.times={...DEFAULT_TIMES,...(d.times||{})};
-      S.overrides=d.overrides||{}; S.vacations=d.vacations||[];
-      S.agenda=d.agenda||[];
-    }
-  } catch(e){}
+    const raw=localStorage.getItem(STORE_KEY)||(TEST_MODE?null:localStorage.getItem('escala3'));
+    const d=JSON.parse(raw||'null');
+    if(d) applyData(d);
+  } catch(e){ console.warn('Falha ao ler os dados',e); }
 }
+// Texto digitado pela pessoa, seguro para entrar no HTML
+function esc(t) { return String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`); }
 
 //
 //  DATE HELPERS
@@ -608,21 +819,83 @@ function dispDate(ds){ const dt=pd(ds); return `${dt.getDate()} de ${MONTHS[dt.g
 function hFmt(h){ const t=Math.round(h*60),hh=Math.floor(t/60),mm=t%60; return mm?`${hh}h${p2(mm)}`:`${hh}h`; }
 
 //
+//  FERIADOS
+//
+// Cada grupo, e cada feriado dele, pode ser desmarcado nas configurações.
+// k: "MM-DD" (repete todo ano) ou "e" + dias depois da Páscoa (feriado móvel). from: primeiro ano.
+// Carnaval e outros pontos facultativos não entram. Conferido em dez/2026.
+const HOLIDAY_GROUPS = [
+  { id:'nac', name:'Nacionais', scope:'nacional', items:[
+    {k:'01-01',name:'Confraternização Universal'}, {k:'e-2',name:'Sexta-feira Santa'}, {k:'04-21',name:'Tiradentes'},
+    {k:'05-01',name:'Dia do Trabalho'}, {k:'09-07',name:'Independência'}, {k:'10-12',name:'Nossa Senhora Aparecida'},
+    {k:'11-02',name:'Finados'}, {k:'11-15',name:'Proclamação da República'}, {k:'11-20',name:'Consciência Negra'}, {k:'12-25',name:'Natal'} ]},
+  { id:'sp', name:'Estadual (São Paulo)', scope:'estadual', items:[ {k:'07-09',name:'Revolução Constitucionalista'} ]},
+  // Cidades: id = "c" + código do IBGE, o mesmo usado na busca
+  { id:'c3509502', name:'Campinas', scope:'Campinas', items:[
+    {k:'e60',name:'Corpus Christi'}, {k:'08-12',name:'Dia do Evangélico',from:2026}, {k:'12-08',name:'Nossa Senhora da Conceição'} ]},
+  { id:'c3504107', name:'Atibaia', scope:'Atibaia', items:[ {k:'e60',name:'Corpus Christi'}, {k:'06-24',name:'Aniversário de Atibaia'} ]},
+];
+const HOL_KEY=/^(\d{2}-\d{2}|e-?\d{1,2})$/;
+function holidayGroups() { return [...HOLIDAY_GROUPS,...S.holCities]; }
+function holidayDate(k, y) {
+  if(k[0]==='e') return addDays(easter(y),Number(k.slice(1)));
+  const ds=`${y}-${k}`;
+  return fd(pd(ds))===ds ? ds : null; // 29/02 só existe em ano bissexto
+}
+function easter(y) { // algoritmo gregoriano anônimo
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=b>>2,e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+    h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;
+  return `${y}-${p2(Math.floor(n/31))}-${p2(n%31+1)}`;
+}
+let holidayCache={}; // esvaziar ao mudar qualquer feriado
+function holidaysOf(y) {
+  if(holidayCache[y]) return holidayCache[y];
+  const map={}, put=(ds,name,scope)=>{ if(ds&&!map[ds]) map[ds]={name,scope}; };
+  holidayGroups().forEach(g=>{
+    if(S.holOff.includes(g.id)) return;
+    g.items.forEach(h=>{ if((!h.from||y>=h.from)&&!S.holOff.includes(`${g.id}:${h.k}`)) put(holidayDate(h.k,y),h.name,g.scope); });
+  });
+  S.localHols.forEach(h=>{ if(!h.year||h.year===y) put(holidayDate(h.md,y),h.name,'lançado por você'); });
+  return holidayCache[y]=map;
+}
+// Feriado oficial, ou dia que a pessoa marcou como Feriado
+function holidayOf(ds) {
+  const h=holidaysOf(Number(ds.slice(0,4)))[ds], o=S.overrides[ds];
+  return h || (o&&(o.type==='holiday'||o.base==='holiday') ? {name:'Feriado',scope:'marcado por você'} : null);
+}
+
+//
 //  CYCLE
 //
+// Posição no ciclo (0 = 1º dia). Dado antigo só tem o turno: vale o 1º dia dele.
+function validPos(type, pos, shift) {
+  const p=CYCLE[type].pattern;
+  return Number.isInteger(pos)&&pos>=0&&pos<p.length ? pos : Math.max(0,p.indexOf(shift));
+}
+// Marco que vale na data: o início ou a redefinição mais recente até ela.
+// Redefinição anterior ou igual ao início não passa por cima dele.
+function markAt(ds) {
+  const o=S.cycleOverrides
+    .filter(o => o.date <= ds && (ds < S.cycleStart || o.date > S.cycleStart))
+    .sort((a,b) => b.date.localeCompare(a.date))[0];
+  return o || { date:S.cycleStart, pos:S.firstPos, type:S.type };
+}
+function typeAt(ds) { return S.cycleStart&&ds ? markAt(ds).type : S.type; }
 function autoShift(ds) {
   if (!S.cycleStart) return null;
-  // Verifica se existe redefinição de ciclo aplicável a esta data
-  let startDate = S.cycleStart, startShift = S.firstShift;
-  if (S.cycleOverrides && S.cycleOverrides.length) {
-    const applicable = S.cycleOverrides
-      .filter(o => o.date <= ds)
-      .sort((a,b) => b.date.localeCompare(a.date))[0];
-    if (applicable) { startDate = applicable.date; startShift = applicable.firstShift; }
-  }
-  const c=CYCLE[S.type], si=c.pattern.indexOf(startShift);
-  const pos=((diff(startDate,ds)+si)%c.len+c.len)%c.len;
-  return c.pattern[pos];
+  const k=markAt(ds), c=CYCLE[k.type];
+  return c.pattern[((diff(k.date,ds)+k.pos)%c.len+c.len)%c.len];
+}
+// "2º dia de Manhã", "3ª folga"
+function posLabel(type, pos) {
+  const p=CYCLE[type].pattern, n=pos-p.indexOf(p[pos])+1;
+  if(p[pos]==='fixed') return `${n}º dia de trabalho`;
+  return p[pos]==='off' ? `${n}ª folga` : `${n}º dia de ${buildMeta(S.times)[p[pos]].label}`;
+}
+function fillPosSelect(id, type, pos) {
+  const el=document.getElementById(id);
+  el.innerHTML=CYCLE[type].pattern.map((_,i)=>`<option value="${i}">${posLabel(type,i)}</option>`).join('');
+  el.value=pos;
 }
 function effectiveShift(ds) {
   const ov=S.overrides[ds];
@@ -636,8 +909,12 @@ function isManual(ds){ return !!(S.overrides[ds]&&S.overrides[ds].type&&!S.overr
 //  TABS & FAB
 //
 function showTab(tab) {
-  document.querySelectorAll('.tab').forEach((el,i)=>
-    el.classList.toggle('active',(i===0&&tab==='calendar')||(i===1&&tab==='vacation')||(i===2&&tab==='agenda')));
+  const order=['calendar','hours','vacation','agenda'];
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active',order[i]===tab);
+    el.setAttribute('aria-pressed',order[i]===tab);
+  });
+  document.getElementById('tab-hours').style.display = tab==='hours'?'':'none';
   document.getElementById('tab-calendar').style.display = tab==='calendar'?'':'none';
   const vv=document.getElementById('tab-vacation');
   vv.style.display=tab==='vacation'?'block':'none';
@@ -645,7 +922,6 @@ function showTab(tab) {
   const av=document.getElementById('tab-agenda');
   av.style.display=tab==='agenda'?'block':'none';
   av.classList.toggle('active',tab==='agenda');
-  document.getElementById('fab').style.display = S.cycleStart&&tab==='calendar' ? 'flex' : 'none';
   if(tab==='vacation') renderVacations();
   if(tab==='agenda') renderAgenda();
   S.currentTab=tab;
@@ -664,7 +940,8 @@ function renderCalendar() {
   const todayStr=fd(new Date());
   const grid=document.getElementById('days-grid');
   grid.innerHTML='';
-  const counts={};
+  if(S.cycleStart) document.getElementById('setup-msg').style.display='none';
+  const counts={}, monthHols=[];
   Object.keys(META).forEach(k=>counts[k]=0);
 
   for(let i=0;i<firstDow;i++){
@@ -683,13 +960,15 @@ function renderCalendar() {
     // Convocação usa a cor do turno convocado
     const colorShift = (shift==='convocacao' && ov && ov.convShift) ? ov.convShift : shift;
     const shiftClass = colorShift ? ` s-${colorShift}` : '';
-    cell.className=`day-cell${shiftClass}${ds===todayStr?' today':''}${dow===0?' sunday':''}${manual?' modified':''}`;
+    cell.className=`day-cell${shiftClass}${ds===todayStr?' today':''}${dow===0?' sunday':''}${manual?' modified':''}${shift==='convocacao'?' conv':''}${isOncallDay(ds)?' oncall':''}`;
+    const hol=holidayOf(ds);
     cell.onclick=()=>openDayModal(ds);
 
     let inner=`<div class="day-number">${d}</div>`;
+    if(hol) { inner+='<div class="hol-tag">FER</div>'; cell.title=hol.name; monthHols.push(`<b>${d}</b> ${esc(hol.name)} <span style="color:#8e8e93">(${esc(hol.scope)})</span>`); }
     if(m) {
       if(shift==='convocacao') {
-        inner+=`<div class="day-shift"><span class="se">📢</span><span>Conv.</span></div>`;
+        inner+=`<div class="day-shift"><span class="se">📢</span><span class="conv-tag">Conv.</span></div>`;
       } else {
         inner+=`<div class="day-shift"><span class="se">${m.emoji}</span><span>${m.short}</span></div>`;
       }
@@ -698,39 +977,192 @@ function renderCalendar() {
     if(manual) inner+=`<div class="day-edit-hint">✏️</div>`;
     if(S.agenda.some(a=>a.date===ds)) inner+=`<div class="agenda-dot"></div>`;
 
+    if(isOncallDay(ds)) inner+='<div class="onc-tag">Sobreav.</div>';
+
     cell.innerHTML=inner;
     grid.appendChild(cell);
   }
+  document.getElementById('legend-fixed').style.display=[S.type,...S.cycleOverrides.map(o=>o.type)].includes('6x3f')?'':'none';
   renderSummary(counts,META);
-  document.getElementById('fab').style.display = S.cycleStart&&S.currentTab!=='vacation' ? 'flex' : 'none';
+  const hl=document.getElementById('hol-list');
+  hl.style.display=monthHols.length?'block':'none';
+  hl.innerHTML='🎉 Feriados: '+monthHols.join(' · ');
+  // Dado forçado pela pessoa, gravado antes da regra ou vindo de backup
+  const bad=[];
+  for(let d=0;d<=total;d++){ const t=pairViolation(fd(new Date(year,month,d))); if(t) bad.push(t); }
+  const warn=document.getElementById('rest-warn');
+  warn.style.display=bad.length?'block':'none';
+  warn.innerHTML=`<strong>⚠️ Fora da regra das ${MIN_REST_H}h de descanso neste mês:</strong><br>${bad.join('<br>')}`;
 }
 
 function renderSummary(counts,META) {
   const el=document.getElementById('month-summary');
-  const order=['morning','afternoon','night','off','vacation','holiday','convocacao'];
+  const order=['morning','afternoon','night','fixed','off','vacation','holiday','convocacao'];
   el.innerHTML=order.filter(k=>counts[k]>0).map(k=>`
     <div class="summary-item">
       <div class="summary-num" style="color:${META[k].dot}">${counts[k]}</div>
       <div class="summary-lbl">${META[k].emoji} ${META[k].label}</div>
     </div>`).join('');
+  renderOvertime();
+}
+
+// Horas extras do mês: convocações + feriado trabalhado na escala.
+// 50% e 100% têm bases diferentes: nunca somar um com o outro.
+function monthOvertime(ds) {
+  const conv=monthConvHours(ds), hol=monthHolidayHours(ds);
+  return { conv, hol, h50:conv.h50, h100:conv.h100+hol, undef:conv.undef };
+}
+
+// Adicional noturno como no espelho de ponto, em horas de relógio: das 22h às 5h.
+// Na Noite conta o turno inteiro, também depois das 5h, menos o intervalo; na Tarde o
+// intervalo é tirado antes das 22h. A hora reduzida é aplicada pela calculadora de holerite.
+const NIGHT_FROM=22, NIGHT_TO=5;
+function nightHours(sh) {
+  const c=shiftSpan(sh), over=(a,b)=>Math.max(0,Math.min(c.end,b)-Math.max(c.start,a));
+  const isNight=c.end-24>24-c.start;
+  return isNight ? Math.max(0,c.end-Math.max(c.start,NIGHT_FROM)-BREAK_H) : over(0,NIGHT_TO)+over(NIGHT_FROM,24+NIGHT_TO);
+}
+// Turnos do mês com adicional noturno, escala e convocação: [{sh, n, each}]
+function monthNight(ds) {
+  const [y,m]=ds.split('-').map(Number), n={ morning:0, afternoon:0, night:0, fixed:0 };
+  for(let d=1;d<=new Date(y,m,0).getDate();d++) {
+    const sh=workedShift(`${y}-${p2(m)}-${p2(d)}`);
+    if(sh) n[sh]++;
+  }
+  return Object.keys(n).map(sh=>({ sh, n:n[sh], each:nightHours(sh) })).filter(x=>x.n&&x.each>1e-9);
+}
+function renderOvertime() {
+  const ds=`${S.year}-${p2(S.month+1)}-01`, t=monthOvertime(ds), night=monthNight(ds), META=buildMeta(S.times);
+  const row=(l,v,c)=>`<div class="ot-row${c?' '+c:''}"><span>${l}</span><span>${hFmt(v)}</span></div>`;
+  const list=a=>a.filter(([,v])=>v>1e-9).map(([l,v,c])=>row(l,v,c)).join('');
+  const extra=list([['Convocação a 50%',t.conv.h50],['Convocação a 100%',t.conv.h100],['Feriado na escala a 100%',t.hol],['Convocação sem % definido',t.undef]]);
+  let h='';
+  if(extra) h+=`<div class="ot-head">⏱️ Horas extras</div>${extra}<div class="ot-sum">${list([['Total a 50%',t.h50,'ot-total'],['Total a 100%',t.h100,'ot-total']])}</div>`;
+  if(night.length) h+=`<div class="ot-head">🌙 Adicional noturno <small>(horas do espelho de ponto)</small></div>`
+    +night.map(x=>row(`${META[x.sh].label}: ${x.n} × ${hFmt(x.each)}`,x.n*x.each)).join('')
+    +`<div class="ot-sum">${row('Total noturno',night.reduce((a,x)=>a+x.n*x.each,0),'ot-total')}</div>`;
+  const m1=dayH(ds), m2=dayH(fd(new Date(S.year,S.month+1,1)));
+  const onc=S.oncall.map(o=>({o,h:oncallHours(o,m1,m2)})).filter(x=>x.h.gross>0).sort((a,b)=>a.o.start.localeCompare(b.o.start));
+  if(onc.length) {
+    const work=onc.reduce((a,x)=>a+x.h.work,0);
+    h+=`<div class="ot-head ot-gap">📟 Sobreaviso</div>`
+      +onc.map(({o,h})=>row(`${dispDT(o.start)} até ${dispDT(o.end)}${absH(o.start)<m1||absH(o.end)>m2?' <small>(só a parte deste mês)</small>':''}`,h.gross)).join('')
+      +(work?`<div class="ot-row"><span>Horas trabalhadas no período</span><span>− ${hFmt(work)}</span></div>`:'')
+      +`<div class="ot-sum">${row('Total de sobreaviso',onc.reduce((a,x)=>a+x.h.net,0),'ot-total')}</div>`;
+  }
+  const open=Object.entries(S.overrides).filter(([d,o])=>d.slice(0,7)===ds.slice(0,7)&&o.type==='convocacao'&&!o.convShift).map(([d])=>Number(d.slice(8))).sort((a,b)=>a-b);
+  const warn=open.length?`<div class="conv-warn">⚠️ Convocação sem período no dia ${open.join(', ')}: não está contando horas. Toque no dia e escolha o período.</div>`:'';
+  const cw=document.getElementById('conv-open-warn');
+  cw.innerHTML=warn; cw.style.display=warn?'block':'none';
+  if(h) h='<div class="ot-from">De onde vêm as horas</div>'+h;
+  const el=document.getElementById('month-overtime');
+  el.innerHTML=h; el.style.display=h?'block':'none';
+  renderPreview();
+}
+
+//
+//  PRÉVIA PARA A CALCULADORA DE HOLERITE (holerite/calculadora-holerite.html)
+// Dias de férias no mês do pagamento, que é o seguinte ao mês mostrado. Conta dias corridos, com folgas e feriados.
+function payMonthVacationDays() {
+  const last=new Date(S.year,S.month+2,0), y=last.getFullYear(), m=p2(last.getMonth()+1);
+  let n=0;
+  for(let i=1;i<=last.getDate();i++) {
+    const ds=`${y}-${m}-${p2(i)}`;
+    if(S.vacations.some(v=>ds>=v.start&&ds<=v.end)||effectiveShift(ds)==='vacation') n++;
+  }
+  return n;
+}
+function monthPreview() {
+  const ds=`${S.year}-${p2(S.month+1)}-01`, t=monthOvertime(ds);
+  const m1=dayH(ds), m2=dayH(fd(new Date(S.year,S.month+1,1)));
+  return { mes:ds.slice(0,7), he100:t.h100, he50:t.h50, undef:t.undef,
+    noturno:monthNight(ds).reduce((a,x)=>a+x.n*x.each,0),
+    sobreaviso:S.oncall.reduce((a,o)=>a+oncallHours(o,m1,m2).net,0) };
+}
+function previewText() {
+  const p=monthPreview(), n=v=>v.toFixed(2).replace('.',',');
+  return `PREVIA-HOLERITE;mes=${p.mes};he100=${n(p.he100)};he50=${n(p.he50)};noturno=${n(p.noturno)};sobreaviso=${n(p.sobreaviso)};ferias=${payMonthVacationDays()}`;
+}
+// A calculadora grava em calc_liquido o resultado de cada mês trabalhado, neste aparelho.
+// Só mostra a prévia se a escala não mudou desde o cálculo.
+// O valor começa escondido; a escolha da pessoa fica gravada no aparelho.
+const NET_KEY='escala-ver-liquido';
+let netShown=false;
+try { netShown=localStorage.getItem(NET_KEY)==='1'; } catch(e) {}
+function toggleNet() {
+  netShown=!netShown;
+  try { localStorage.setItem(NET_KEY,netShown?'1':'0'); } catch(e) {}
+  renderNet();
+}
+function renderNet() {
+  const el=document.getElementById('liq-prev'), p=monthPreview();
+  el.style.display=S.cycleStart?'flex':'none';
+  let t={}; try { t=JSON.parse(localStorage.getItem('calc_liquido'))||{}; } catch(e) {}
+  const x=t[p.mes], ok=x&&typeof x.liq==='number'&&(!x.previa||x.texto===previewText());
+  // as horas de um mês são pagas no mês seguinte
+  const [ano,mes]=p.mes.split('-').map(Number);
+  const paid=new Date(ano,mes,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ','/');
+  const value=!ok?'Calcular ›':netShown?x.liq.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'R$ ••••';
+  const eye=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${netShown?'':'<path d="M4 4l16 16"/>'}</svg>`;
+  el.innerHTML=`<button class="liq-abre" onclick="openPayslip()"><span>💰 Líquido ${ok&&!x.previa?'calculado':'previsto'}<small class="liq-mes">pago em ${paid}</small></span><b${ok&&!netShown?' aria-label="valor escondido"':''}>${value}</b></button>`
+    +(ok?`<button class="liq-olho" onclick="toggleNet()" aria-label="${netShown?'Esconder':'Mostrar'} o líquido">${eye}</button>`:'');
+}
+function renderPreview() {
+  renderNet();
+  const el=document.getElementById('month-preview');
+  if(!S.cycleStart) { el.innerHTML='<div class="pv-note" style="text-align:center;padding:24px">Configure sua escala em ⚙️ para ver as horas do mês.</div>'; return; }
+  const p=monthPreview(), box=(l,v)=>`<div class="pv-box"><b>${hFmt(v)}</b><span>${l}</span></div>`;
+  el.innerHTML=`<div class="pv-title">${MONTHS[S.month]} de ${S.year}</div>
+    ${document.getElementById('conv-open-warn').innerHTML}
+    ${p.undef>1e-9?`<div class="conv-warn">⚠️ ${hFmt(p.undef)} de convocação sem % definido ficam fora do resumo.</div>`:''}
+    <div class="pv-grid">${box('Hora extra 100%',p.he100)}${box('Hora extra 50%',p.he50)}${box('Adicional noturno',p.noturno)}${box('Sobreaviso',p.sobreaviso)}</div>
+    <button class="save-btn" onclick="openPayslip()">💰 Ver meu líquido</button>
+    <button class="danger-btn" style="color:#007aff;margin:0" onclick="copyPreview()">Copiar prévia</button>
+    <div class="pv-note">É uma estimativa: o espelho de ponto pode trazer diferença. A hora noturna reduzida é aplicada pela calculadora.</div>`;
+}
+// Mesma janela: no iPhone, outra janela pode abrir sem os dados salvos
+function openPayslip() {
+  location.href='holerite/calculadora-holerite.html#previa='+encodeURIComponent(previewText())+'&volta='+encodeURIComponent(`${location.pathname}#${S.currentTab==='hours'?'horas':'escala'}=${monthPreview().mes}`);
+}
+async function copyPreview() {
+  const text=previewText();
+  let ok=false;
+  try { await navigator.clipboard.writeText(text); ok=true; }
+  catch(e) {
+    const t=document.createElement('textarea');
+    t.value=text; t.readOnly=true; t.style.cssText='position:fixed;top:0;opacity:0;font-size:16px';
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0,text.length);
+    try { ok=document.execCommand('copy'); } catch(e2) {}
+    t.remove();
+  }
+  if(ok) showToast('📋 Prévia copiada. Na calculadora, abra "Importar prévia da escala" e cole.');
+  else prompt('Copie o texto abaixo:',text);
 }
 
 //
 //  DAY MODAL
 //
-function openDayModal(ds) {
+// Convocação escolhida no dia mas ainda não confirmada: {shift} ou null
+let convDraft=null;
+
+function openDayModal(ds, keepDraft) {
+  if(!keepDraft) convDraft=null;
   S.editing=ds;
   const META=buildMeta(S.times);
   const dt=pd(ds), ov=S.overrides[ds]||{};
   const cur=effectiveShift(ds), auto=autoShift(ds);
-  const inVac=S.vacations.find(v=>ds>=v.start&&ds<=v.end);
+  const inVac=S.vacations.find(v=>ds>=v.start&&ds<=v.end), rest=isRestDay(ds);
 
   document.getElementById('modal-day-title').textContent=`${WDAYS[dt.getDay()]}, ${dispDate(ds)}`;
   const subParts = [];
-  if (S.cycleStart) subParts.push(`Ciclo ${S.type} · Auto: ${auto?META[auto].label:'—'}`);
+  if (S.cycleStart) subParts.push(`Ciclo ${TYPE_NAMES[typeAt(ds)]} · Auto: ${auto?META[auto].label:'—'}`);
   else subParts.push('Configure o ciclo em ⚙️');
-  subParts.push('Toque num tipo para alterar');
   document.getElementById('modal-day-sub').textContent = subParts.join(' · ');
+
+  // Feriado no dia ou na madrugada seguinte, com as horas a 100%
+  const hol=holidayOf(ds), hh=WORK.includes(cur)?holidayHours(ds,cur):0;
+  document.getElementById('modal-day-hol').textContent=
+    [hol&&`🎉 Feriado: ${hol.name} (${hol.scope})`, hh&&`${hol?'':'🎉 Madrugada no feriado: '}${hFmt(hh)} a 100%`].filter(Boolean).join(' · ');
 
   // Main options
   const opts=document.getElementById('shift-options');
@@ -739,29 +1171,31 @@ function openDayModal(ds) {
   // Auto / vacation restore
   if(S.cycleStart&&auto) {
     const am=META[auto], isAuto=!isManual(ds)&&!inVac;
-    addOpt(opts,'🔄','#f2f2f7','#1c1c1e',`Automático — ${am.label}`,am.ts,isAuto,()=>restoreAuto(ds));
+    addOpt(opts,'🔄','#f2f2f7','#1c1c1e',`Automático — ${am.label}`,am.ts!=='—'?am.ts:'',isAuto,()=>restoreAuto(ds),isAuto||inVac?null:autoConflict(ds));
   }
   if(inVac) {
     const vm=META.vacation, isAuto=!isManual(ds);
-    addOpt(opts,vm.emoji,vm.bg,vm.color,`Férias: ${inVac.name||'Período'}`,`${dispDate(inVac.start)} – ${dispDate(inVac.end)}`,isAuto,()=>restoreAuto(ds));
+    addOpt(opts,vm.emoji,vm.bg,vm.color,`Férias: ${esc(inVac.name||'Período')}`,`${dispDate(inVac.start)} – ${dispDate(inVac.end)}`,isAuto,()=>restoreAuto(ds));
   }
 
-  const shifts=S.type==='6x3'
-    ?['morning','afternoon','off','vacation','holiday','convocacao']
-    :['morning','afternoon','night','off','vacation','holiday','convocacao'];
-
-  shifts.forEach(sh=>{
-    const sm=META[sh], selected=isManual(ds)&&cur===sh;
-    const isConv=sh==='convocacao';
-    addOpt(opts,sm.emoji,sm.bg,sm.color,sm.label,
-      isConv?'Escolha o período trabalhado →':(sm.ts!=='—'?sm.ts:''),
-      selected, ()=>pickShift(ds,sh), isConv&&!selected);
+  // Dia de trabalho: troca direta. Folga: a convocação vem primeiro e o resto fica recolhido.
+  const more=document.getElementById('more-opts'), moreList=document.getElementById('more-options');
+  document.getElementById('day-kind').textContent=rest?'Dia de folga':'Toque para trocar';
+  moreList.innerHTML=''; more.style.display=rest?'':'none'; more.open=false;
+  [...PERIODS[typeAt(ds)],'off','vacation','holiday'].forEach(sh=>{
+    const sm=META[sh], selected=isManual(ds)&&cur===sh, work=WORK.includes(sh);
+    if(rest&&sh==='off'&&auto==='off'&&!selected) return; // já está em Automático
+    if(rest&&selected) more.open=true;
+    addOpt(rest?moreList:opts,sm.emoji,sm.bg,sm.color,rest&&work?`Troca: ${sm.label}`:sm.label,
+      rest&&work?`${sm.ts} · sem hora extra`:sh==='holiday'?'Dia sem trabalho. Os oficiais já aparecem sozinhos':(sm.ts!=='—'?sm.ts:''),
+      selected, forced=>pickShift(ds,sh,forced), shiftConflict(ds,sh));
   });
 
   // Convocação sub-picker
   renderConvSubPicker(ds, cur, ov, META);
 
   document.getElementById('day-notes').value=ov.note||'';
+  renderDayOncall(ds);
   renderDayAgenda(ds);
   document.getElementById('day-modal').classList.remove('hidden');
 }
@@ -769,56 +1203,371 @@ function openDayModal(ds) {
 function renderConvSubPicker(ds, cur, ov, META) {
   const picker=document.getElementById('conv-sub-picker');
   const list=document.getElementById('conv-sub-list');
-  if(cur!=='convocacao') { picker.style.display='none'; return; }
+  if(!isRestDay(ds)&&cur!=='convocacao') { picker.style.display='none'; return; }
   picker.style.display='block';
-  const shifts=S.type==='6x3'?['morning','afternoon']:['morning','afternoon','night'];
+  const shifts=PERIODS[typeAt(ds)];
   list.innerHTML='';
-  const selShift=ov.convShift||null;
+  const saved=cur==='convocacao'?(ov.convShift||null):null;
+  const selShift=convDraft?convDraft.shift:saved;
   shifts.forEach(sh=>{
     const m=META[sh];
     const div=document.createElement('div');
     div.className='sub-item';
-    div.onclick=()=>{ saveConvShift(ds,sh); };
+    const rest=restConflict(ds,sh);
+    if(rest&&selShift!==sh) { div.classList.add('blocked'); div.onclick=()=>ruleAsk(div,rest,()=>confirmDayConv(sh)); }
+    else div.onclick=()=>{
+      convDraft={shift:sh}; renderConvSubPicker(ds,cur,ov,META);
+      document.getElementById('conv-day-confirm').scrollIntoView({block:'nearest'});
+    };
     div.innerHTML=`
       <div class="sub-dot" style="background:${m.bg};color:${m.color}">${m.emoji}</div>
-      <div style="flex:1"><div class="sub-label">${m.label}</div><div class="sub-time">${m.ts} · ${hFmt(m.hours)}</div></div>
-      ${selShift===sh?'<span class="sub-check">✓</span>':''}`;
+      <div style="flex:1"><div class="sub-label">${m.label}</div><div class="sub-time">${m.ts} · ${hFmt(Math.max(0,m.hours-BREAK_H))} + ${BREAK_H}h de intervalo</div>${rest?`<div class="sub-block">${rest}</div>`:''}</div>
+      ${selShift===sh?'<span class="sub-check">✓</span>':rest?'<span class="no-mark" aria-label="Não permitido">✕</span>':''}`;
     list.appendChild(div);
   });
   // Header
-  list.insertAdjacentHTML('afterbegin',`<div class="sub-header">📢 Qual período foi convocado?</div>`);
+  list.insertAdjacentHTML('afterbegin',`<div class="sub-header">📢 Lançar convocação</div>`);
+  document.getElementById('conv-day-info').innerHTML=convInfoHtml(ds,selShift);
+  // Botão some quando o que está na tela já é o que está gravado
+  document.getElementById('conv-day-confirm').style.display=!selShift||selShift===saved?'none':'block';
 }
 
-function saveConvShift(ds, sh) {
-  S.overrides[ds]=S.overrides[ds]||{};
-  S.overrides[ds].convShift=sh;
+// forcedShift: período fora das 11h, com a pessoa ciente
+function confirmDayConv(forcedShift) {
+  const ds=S.editing, sh=forcedShift||convDraft.shift;
+  if(!launchConv(ds,sh,document.getElementById('day-notes').value.trim(),!!forcedShift)) return;
+  closeModal('day-modal');
+}
+// Folga do ciclo, folga ou feriado à mão: dia em que cabe convocação
+function isRestDay(ds) {
+  const b=baseShift(ds);
+  return b==='off'||b==='holiday'||(WORK.includes(b)&&autoShift(ds)==='off');
+}
+
+// Turno do dia sem contar a convocação já lançada nele
+function baseShift(ds) {
+  const ov=S.overrides[ds];
+  if(ov&&ov.type&&ov.type!=='convocacao') return ov.type;
+  if(ov&&ov.type==='convocacao'&&ov.base) return ov.base; // ex.: folga lançada à mão
+  if(S.vacations.find(v=>ds>=v.start&&ds<=v.end)) return 'vacation';
+  return autoShift(ds);
+}
+// Registro da convocação. Guarda em base o que a pessoa tinha lançado no dia (ex.: folga à mão).
+// Turno posto à mão numa folga do ciclo não vira base: a convocação conta como folga.
+function convRecord(ds, sh, note) {
+  const prev=S.overrides[ds]||{}, rec={ type:'convocacao', convShift:sh, note:note||'' };
+  let base=prev.type==='convocacao'?prev.base:prev.type;
+  if(WORK.includes(base)&&autoShift(ds)==='off') base=null;
+  if(base) rec.base=base;
+  return rec;
+}
+// Calcula fn como se o dia já tivesse o registro rec, sem gravar
+function withOverride(ds, rec, fn) {
+  const had=ds in S.overrides, old=S.overrides[ds];
+  S.overrides[ds]=rec;
+  try { return fn(); } finally { if(had) S.overrides[ds]=old; else delete S.overrides[ds]; }
+}
+// Nome do turno se o dia não for folga/feriado; null se puder convocar sem aviso
+function convConflict(ds) {
+  const rec=convRecord(ds), b=withOverride(ds,rec,()=>baseShift(ds));
+  return (!b||b==='off'||b==='holiday') ? null : buildMeta(S.times)[b].label;
+}
+// REGRA DE OURO: nenhum trabalho (escala, ajuste ou convocação) com menos de 11h de descanso,
+// a não ser que a pessoa marque que está ciente. O que foi forçado segue listado em #rest-warn.
+// Mudança de um dia passa por restConflict(); mudança que afeta vários dias, por guarded().
+const MIN_REST_H=11;
+// Início e fim do turno em horas, contando da meia-noite de ds
+function shiftSpan(sh) {
+  const [h,m]=S.times[{morning:'mStart',afternoon:'aStart',night:'nStart',fixed:'fStart'}[sh]].split(':').map(Number);
+  const start=h+m/60;
+  return { start, end:start+buildMeta(S.times)[sh].hours };
+}
+// Turno trabalhado no dia (ou o da convocação); null se for folga, férias ou feriado
+function workedShift(ds) {
+  const e=effectiveShift(ds), sh=e==='convocacao'?S.overrides[ds].convShift:e;
+  return WORK.includes(sh) ? sh : null;
+}
+// Motivo do bloqueio se trabalhar no turno sh em ds não respeitar a interjornada; null se puder
+function restConflict(ds, sh) {
+  const c=shiftSpan(sh), META=buildMeta(S.times);
+  for(const n of [-1,1]) {
+    const day=addDays(ds,n), w=workedShift(day);
+    if(!w) continue;
+    const o=shiftSpan(w), gap=n<0 ? c.start-(o.end-24) : o.start+24-c.end;
+    if(gap<MIN_REST_H-1e-9) {
+      const d=pd(day), ref=`${META[w].label} de ${p2(d.getDate())}/${p2(d.getMonth()+1)}`;
+      return `${gap>0?'Só '+hFmt(gap)+' de':'Sem'} descanso ${n<0?'depois d':'até '}${META[w].masc?'o':'a'} ${ref}. Mínimo: ${MIN_REST_H}h.`;
+    }
+  }
+  return null;
+}
+// Texto da falta de descanso entre ds e o dia seguinte; null se estiver certo
+function pairViolation(ds) {
+  const next=addDays(ds,1), a=workedShift(ds), b=a&&workedShift(next);
+  if(!b) return null;
+  const gap=shiftSpan(b).start+24-shiftSpan(a).end;
+  if(gap>=MIN_REST_H-1e-9) return null;
+  const META=buildMeta(S.times), dm=x=>x.slice(8)+'/'+x.slice(5,7);
+  return `${META[a].label} de ${dm(ds)} → ${META[b].label} de ${dm(next)}: ${gap>0?'só '+hFmt(gap)+' de':'sem'} descanso`;
+}
+// Faltas de descanso em torno de tudo que foge do ciclo puro, e em um ciclo inteiro após cada marco
+function allViolations() {
+  const days=new Set(), around=(d,n)=>{ for(let k=-1;k<=n;k++) days.add(addDays(d,k)); };
+  Object.keys(S.overrides).forEach(d=>around(d,0));
+  S.vacations.forEach(v=>{ around(v.start,0); around(v.end,0); });
+  if(S.cycleStart) around(S.cycleStart,12);
+  S.cycleOverrides.forEach(o=>around(o.date,12));
+  return new Map([...days].sort().map(d=>[d,pairViolation(d)]).filter(([,t])=>t).map(([d,t])=>[d+t,t]));
+}
+// Aplica a mudança. Se criar falta de descanso, só fica se a pessoa confirmar; senão desfaz e devolve false
+function guarded(change, hint) {
+  const keys=['type','cycleStart','firstShift','firstPos','cycleOverrides','times','overrides','vacations'];
+  const saved=JSON.stringify(keys.map(k=>S[k])), before=allViolations();
+  change();
+  const bad=[...allViolations()].filter(([k])=>!before.has(k)).map(([,t])=>'• '+t);
+  if(!bad.length) return true;
+  if(confirm(`⚠️ Contra a regra: a interjornada mínima é de ${MIN_REST_H}h.\n${bad.slice(0,4).join('\n')}${bad.length>4?`\n(e mais ${bad.length-4})`:''}${hint?'\n\n'+hint:''}\n\nCancelar: não grava.\nOK: estou ciente, gravar mesmo assim.`)) return true;
+  JSON.parse(saved).forEach((v,i)=>{ S[keys[i]]=v; });
+  return false;
+}
+// Grava a convocação. Devolve false se não puder ou se a pessoa desistir no aviso.
+function launchConv(ds, sh, note, forced) {
+  const rest=restConflict(ds,sh);
+  if(rest&&!forced){ alert('Convocação não permitida pela interjornada.\n'+rest); return false; }
+  const conflict=convConflict(ds);
+  if(conflict&&!confirm(`${dispDate(ds)} está como ${conflict}, não folga. Lançar a convocação mesmo assim?`)) return false;
+  S.overrides[ds]=convRecord(ds,sh,note);
   persist();
-  const META=buildMeta(S.times);
-  const cur=effectiveShift(ds), ov=S.overrides[ds];
-  renderConvSubPicker(ds,cur,ov,META);
-  renderCalendar();
+  const m=buildMeta(S.times)[sh];
+  showToast(`📢 Convocação lançada: ${dispDate(ds)} · ${m.label} · ${splitText(convHours(ds,sh))}`);
+  return true;
+}
+// Percentual da hora extra pelo dia em que ela cai (6x4 e 6x3):
+// primeiro e último dia de folga = 50; folgas do meio = 100.
+// Feriado = 100 em qualquer caso.
+// null = dia de trabalho ou férias, sem regra definida.
+// Considera também folga e turno lançados à mão.
+function overtimeRate(ds) {
+  if(holidayOf(ds)) return 100;
+  if(baseShift(ds)==='vacation'||!isOffDay(ds)) return null;
+  return isOffDay(addDays(ds,-1))&&isOffDay(addDays(ds,1)) ? 100 : 50;
+}
+function isOffDay(ds) {
+  const b=baseShift(ds);
+  return b==='off' || ((b==='holiday'||b==='vacation')&&autoShift(ds)==='off');
+}
+function addDays(ds,n) { const d=pd(ds); d.setDate(d.getDate()+n); return fd(d); }
+const BREAK_H=1; // intervalo descontado de toda convocação
+// Horas pagas do turno, sem o intervalo, antes e depois da meia-noite.
+// O intervalo sai do trecho mais longo (na Noite, a madrugada).
+function paidSplit(sh) {
+  const c=shiftSpan(sh);
+  let before=Math.min(c.end,24)-c.start, after=Math.max(0,c.end-24);
+  if(after>before) after=Math.max(0,after-BREAK_H); else before=Math.max(0,before-BREAK_H);
+  return { before, after };
+}
+//
+//  SOBREAVISO
+//
+// Hora corrida desde uma origem fixa, para comparar períodos
+function absH(dt) { return Date.parse(dt+':00Z')/3600000; }
+function dayH(ds) { return absH(ds+'T00:00'); }
+function overlapH(a1,a2,b1,b2) { return Math.max(0,Math.min(a2,b2)-Math.max(a1,b1)); }
+// Início e fim corridos do turno sh começado em ds (relógio, com o intervalo)
+function workSpan(ds, sh) { const c=shiftSpan(sh), d=dayH(ds); return [d+c.start,d+c.end]; }
+function inOncall(ds, sh) {
+  const [a,b]=workSpan(ds,sh);
+  return S.oncall.some(o=>overlapH(a,b,absH(o.start),absH(o.end))>0);
+}
+// Horas do sobreaviso entre from e to: bruto, trabalhado (descontado pelo relógio) e líquido
+function oncallHours(o, from=-Infinity, to=Infinity) {
+  const a=Math.max(absH(o.start),from), b=Math.min(absH(o.end),to);
+  if(b<=a) return { gross:0, work:0, net:0 };
+  let work=0;
+  for(let d=addDays(o.start.slice(0,10),-1);d<=o.end.slice(0,10);d=addDays(d,1)) {
+    const sh=workedShift(d);
+    if(sh) work+=overlapH(...workSpan(d,sh),a,b);
+  }
+  return { gross:b-a, work, net:b-a-work };
+}
+// Dia com a faixa de sobreaviso no calendário (a manhã da volta não conta)
+function isOncallDay(ds) {
+  const d=dayH(ds);
+  return S.oncall.some(o=>{ const a=absH(o.start), b=absH(o.end), h=overlapH(a,b,d,d+24); return h>=12||(h>0&&b-a<24); });
+}
+function oncallAt(ds) {
+  const d=dayH(ds);
+  return S.oncall.find(o=>overlapH(absH(o.start),absH(o.end),d,d+24)>0);
+}
+// Da saída do último turno antes das folgas até a entrada do primeiro turno depois delas
+function oncallDefault(ds) {
+  const W=WORK, hm=h=>`${p2(Math.floor(h+1e-9)%24)}:${p2(Math.round(h*60)%60)}`;
+  let a=ds, b=ds;
+  while(isOffDay(addDays(a,-1))) a=addDays(a,-1);
+  while(isOffDay(addDays(b,1))) b=addDays(b,1);
+  const prev=baseShift(addDays(a,-1)), next=baseShift(addDays(b,1));
+  let start=a+'T00:00', end=addDays(b,1)+'T00:00';
+  if(W.includes(prev)) { const e=shiftSpan(prev).end; start=`${e>=24?a:addDays(a,-1)}T${hm(e)}`; }
+  if(W.includes(next)) end=`${addDays(b,1)}T${hm(shiftSpan(next).start)}`;
+  return { start, end };
+}
+function dispDT(x) { const d=pd(x.slice(0,10)); return `${WDAYS[d.getDay()].slice(0,3).toLowerCase()} ${x.slice(8,10)}/${x.slice(5,7)} ${x.slice(11)}`; }
+
+let oncallEditing=null;
+function openOncallModal(ds) {
+  const cur=oncallAt(ds), v=cur||oncallDefault(ds);
+  oncallEditing=cur?cur.id:null;
+  closeModal('day-modal');
+  [['so-d1',v.start.slice(0,10)],['so-t1',v.start.slice(11)],['so-d2',v.end.slice(0,10)],['so-t2',v.end.slice(11)]].forEach(([id,x])=>{ document.getElementById(id).value=x; });
+  document.getElementById('so-delete').style.display=cur?'block':'none';
+  renderOncallInfo();
+  document.getElementById('oncall-modal').classList.remove('hidden');
+}
+function readOncall() {
+  const g=id=>document.getElementById(id).value;
+  return g('so-d1')>='2000'&&g('so-t1')&&g('so-d2')>='2000'&&g('so-t2') ? { start:`${g('so-d1')}T${g('so-t1')}`, end:`${g('so-d2')}T${g('so-t2')}` } : null;
+}
+function oncallError(o) {
+  if(!o) return 'Preencha as datas e os horários.';
+  if(o.end<=o.start) return 'O fim deve ser depois do início.';
+  if(absH(o.end)-absH(o.start)>31*24) return 'O período passa de 31 dias. Confira as datas.';
+  if(S.oncall.some(x=>x.id!==oncallEditing&&overlapH(absH(x.start),absH(x.end),absH(o.start),absH(o.end))>0)) return 'Já existe um sobreaviso nesse período.';
+  return null;
+}
+function renderOncallInfo() {
+  const o=readOncall(), err=oncallError(o), el=document.getElementById('so-info');
+  if(err) { el.innerHTML=`<div class="conv-warn">⚠️ ${err}</div>`; return; }
+  const h=oncallHours(o);
+  el.innerHTML=`<div class="overtime-card"><div class="overtime-title">Sobreaviso</div>
+    <div class="overtime-value" style="font-size:22px;color:#00695c">${hFmt(h.net)}</div>
+    <div class="overtime-desc">${h.work?`${hFmt(h.gross)} no total, menos ${hFmt(h.work)} trabalhadas no período.`:'Convocações no período serão descontadas e pagas a 100%.'}</div></div>`;
+}
+function saveOncall() {
+  const o=readOncall(), err=oncallError(o);
+  if(err) { alert(err); return; }
+  S.oncall=S.oncall.filter(x=>x.id!==oncallEditing);
+  S.oncall.push({ id:oncallEditing||Date.now(), ...o });
+  persist(); closeModal('oncall-modal'); renderCalendar();
+  showToast(`📟 Sobreaviso salvo: ${hFmt(oncallHours(o).net)}`);
+}
+function deleteOncall() {
+  if(!confirm('Remover este sobreaviso? As convocações do período voltam à regra normal de 50% e 100%.')) return;
+  S.oncall=S.oncall.filter(x=>x.id!==oncallEditing);
+  persist(); closeModal('oncall-modal'); renderCalendar();
+}
+function renderDayOncall(ds) {
+  const el=document.getElementById('day-oncall-block'), o=oncallAt(ds);
+  if(!o&&!isOffDay(ds)) { el.innerHTML=''; return; }
+  const v=o||oncallDefault(ds);
+  el.innerHTML=`<div class="settings-card" onclick="openOncallModal('${ds}')" style="cursor:pointer">
+    <div class="settings-row" style="gap:12px"><div style="font-size:22px">📟</div>
+      <div style="flex:1"><div style="font-size:15px;font-weight:600">${o?'Sobreaviso: '+hFmt(oncallHours(o).net):'Marcar sobreaviso nestas folgas'}</div>
+      <div style="font-size:12px;color:#6c6c70;margin-top:2px">${dispDT(v.start)} até ${dispDT(v.end)}</div></div>
+      <span class="option-arrow">›</span></div></div>`;
 }
 
-function addOpt(container,emoji,bg,color,label,sub,checked,fn,hasArrow) {
+// Horas da convocação por percentual. No sobreaviso, tudo a 100%.
+// O que passa da meia-noite conta pelo dia seguinte.
+function convHours(ds, sh) {
+  const { before, after }=paidSplit(sh), t={ total:before+after, h50:0, h100:0, undef:0 };
+  const onc=inOncall(ds,sh);
+  const add=(day,hrs)=>{ const p=onc?100:overtimeRate(day); t[p===50?'h50':p===100?'h100':'undef']+=hrs; };
+  add(ds,before);
+  if(after>1e-9) add(addDays(ds,1),after);
+  return t;
+}
+// Horas de um turno que caem em feriado, pelo relógio (pagas a 100%)
+function holidayHours(ds, sh) {
+  const { before, after }=paidSplit(sh);
+  return (holidayOf(ds)?before:0)+(after>1e-9&&holidayOf(addDays(ds,1))?after:0);
+}
+// Feriado trabalhado na escala normal no mês de ds. Convocação fica de fora: já entra na hora extra.
+function monthHolidayHours(ds) {
+  const [y,m]=ds.split('-').map(Number);
+  let t=0;
+  for(let d=1;d<=new Date(y,m,0).getDate();d++) {
+    const day=`${y}-${p2(m)}-${p2(d)}`, sh=effectiveShift(day);
+    if(WORK.includes(sh)) t+=holidayHours(day,sh);
+  }
+  return t;
+}
+// Soma do mês de ds ("AAAA-MM-DD"). Vale o mês em que a convocação começou.
+function monthConvHours(ds) {
+  const t={ total:0, h50:0, h100:0, undef:0 };
+  Object.entries(S.overrides)
+    .filter(([d,o])=>d.slice(0,7)===ds.slice(0,7)&&o.type==='convocacao'&&o.convShift)
+    .forEach(([d,o])=>{ const c=convHours(d,o.convShift); Object.keys(t).forEach(k=>t[k]+=c[k]); });
+  return t;
+}
+function splitText(t) {
+  return [t.h50&&`${hFmt(t.h50)} a 50%`,t.h100&&`${hFmt(t.h100)} a 100%`,t.undef&&`${hFmt(t.undef)} sem % definido`].filter(Boolean).join(' e ');
+}
+function convInfoHtml(ds, sh) {
+  if(!ds) return '';
+  const conflict=convConflict(ds);
+  let h=conflict?`<div class="conv-warn">⚠️ Este dia está como <strong>${conflict}</strong> na sua escala, não como folga.</div>`:'';
+  if(sh) {
+    const m=buildMeta(S.times)[sh], [c,mon]=withOverride(ds,convRecord(ds,sh),()=>[convHours(ds,sh),monthOvertime(ds)]);
+    h+=`<div class="overtime-card"><div class="overtime-title">Horas extras</div>
+      <div class="overtime-value" style="font-size:22px">${splitText(c)}</div>
+      ${nightHours(sh)?`<div style="font-size:15px;font-weight:600;margin-top:4px">🌙 ${hFmt(nightHours(sh))} de adicional noturno</div>`:''}
+      <div class="overtime-desc">${m.label}, ${m.ts}, já sem ${BREAK_H}h de intervalo${inOncall(ds,sh)?'<br>📟 No sobreaviso: 100%, e o período é descontado do sobreaviso.':''}<br>Horas extras em ${MONTHS[pd(ds).getMonth()]}: ${splitText(mon)}</div>
+      ${c.undef?'<div class="overtime-desc">⚠️ As horas sem % caem em dia de trabalho ou férias.</div>':''}</div>`;
+  }
+  return h;
+}
+let toastTimer=null;
+function showToast(msg) {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.add('hidden'),3500);
+}
+
+// Item fora das 11h: mostra o motivo e só segue com a pessoa ciente
+function ruleAsk(item, why, go) {
+  document.querySelectorAll('.rule-ask').forEach(e=>e.remove());
+  const el=document.createElement('div');
+  el.className='rule-ask';
+  el.innerHTML=`<b>⚠️ Contra a regra das ${MIN_REST_H}h de descanso</b>${why}<div><button>Não lançar</button><button>Estou ciente, lançar</button></div>`;
+  const [no,yes]=el.querySelectorAll('button');
+  no.onclick=()=>el.remove(); yes.onclick=go;
+  item.after(el);
+  el.scrollIntoView({block:'nearest'});
+}
+function addOpt(container,emoji,bg,color,label,sub,checked,fn,blocked) {
   const div=document.createElement('div');
-  div.className='option-item';
-  div.onclick=fn;
+  div.className='option-item'+(blocked&&!checked?' blocked':'');
+  if(!blocked) div.onclick=()=>fn();
+  else if(!checked) div.onclick=()=>ruleAsk(div,blocked,()=>fn(true));
   div.innerHTML=`
     <div class="option-dot" style="background:${bg};color:${color}">${emoji}</div>
     <div style="flex:1">
       <div class="option-label">${label}</div>
       ${sub?`<div class="option-sub">${sub}</div>`:''}
+      ${blocked?`<div class="sub-block">${blocked}</div>`:''}
     </div>
     ${checked?'<span class="option-check">✓</span>':''}
-    ${hasArrow&&!checked?'<span class="option-arrow">›</span>':''}`;
+    ${blocked&&!checked?'<span class="no-mark" aria-label="Não permitido">✕</span>':''}`;
   container.appendChild(div);
 }
 
-function pickShift(ds, sh) {
+// Motivo fora das 11h; folga, férias e feriado nunca têm
+function shiftConflict(ds, sh) { return WORK.includes(sh) ? restConflict(ds,sh) : null; }
+function autoConflict(ds) { return shiftConflict(ds,autoShift(ds)); }
+
+function pickShift(ds, sh, forced) {
+  if(shiftConflict(ds,sh)&&!forced) return;
+  const swap=WORK.includes(sh)&&isRestDay(ds); // troca numa folga: trabalho sem hora extra
   const note=document.getElementById('day-notes').value;
   const prev=S.overrides[ds]||{};
   S.overrides[ds]={ type:sh, note, workedOnHoliday:prev.workedOnHoliday, convShift:prev.convShift };
   persist();
+  if(swap) {
+    closeModal('day-modal');
+    showToast(`🔁 Troca lançada: ${dispDate(ds)} · ${buildMeta(S.times)[sh].label} · ${holidayHours(ds,sh)?`feriado: ${hFmt(holidayHours(ds,sh))} a 100%`:'sem hora extra'}`);
+    return;
+  }
   openDayModal(ds);
   renderCalendar();
 }
@@ -837,56 +1586,9 @@ function closeModal(id) {
     if(note) { S.overrides[ds]={...ov,note}; }
     else if(!ov.type&&!ov.workedOnHoliday&&!ov.convShift) { delete S.overrides[ds]; }
     else if(ov.note) { S.overrides[ds]={...ov,note:''}; }
-    persist(); renderCalendar(); S.editing=null;
+    persist(); renderCalendar(); S.editing=null; convDraft=null;
   }
   document.getElementById(id).classList.add('hidden');
-}
-
-//
-//  CONVOCAÇÃO MODAL (rápido)
-//
-let convModalShift=null;
-
-function openConvocacaoModal() {
-  convModalShift=null;
-  document.getElementById('conv-date').value=fd(new Date());
-  renderConvModalSubs();
-  document.getElementById('conv-modal').classList.remove('hidden');
-}
-
-function renderConvModalSubs() {
-  const META=buildMeta(S.times);
-  const list=document.getElementById('conv-modal-sub-list');
-  const shifts=S.type==='6x3'?['morning','afternoon']:['morning','afternoon','night'];
-  list.innerHTML=`<div class="sub-header">📢 Qual período foi convocado?</div>`;
-  shifts.forEach(sh=>{
-    const m=META[sh];
-    const div=document.createElement('div');
-    div.className='sub-item';
-    div.onclick=()=>selectConvModalShift(sh);
-    div.innerHTML=`
-      <div class="sub-dot" style="background:${m.bg};color:${m.color}">${m.emoji}</div>
-      <div style="flex:1"><div class="sub-label">${m.label}</div><div class="sub-time">${m.ts} · ${hFmt(m.hours)}</div></div>
-      ${convModalShift===sh?'<span class="sub-check">✓</span>':''}`;
-    list.appendChild(div);
-  });
-}
-
-function selectConvModalShift(sh) {
-  convModalShift=sh;
-  renderConvModalSubs();
-}
-
-function saveConvocacao() {
-  const ds=document.getElementById('conv-date').value;
-  if(!ds){ alert('Selecione a data.'); return; }
-  if(!convModalShift){ alert('Selecione o período trabalhado.'); return; }
-  S.overrides[ds]={ type:'convocacao', convShift:convModalShift, note:S.overrides[ds]?.note||'' };
-  persist();
-  document.getElementById('conv-modal').classList.add('hidden');
-  // Navigate to that month
-  const dt=pd(ds); S.year=dt.getFullYear(); S.month=dt.getMonth();
-  renderCalendar();
 }
 
 //
@@ -896,7 +1598,26 @@ function openVacationModal() {
   document.getElementById('vac-name').value='';
   document.getElementById('vac-start').value='';
   document.getElementById('vac-end').value='';
+  document.getElementById('vac-end').min='';
+  vacAutoEnd='';
+  renderVacDays();
   document.getElementById('vacation-modal').classList.remove('hidden');
+}
+// Leva o fim para a data de início, para o calendário do fim abrir no mesmo mês.
+// Não mexe num fim que a pessoa já escolheu, a não ser que fique antes do início.
+let vacAutoEnd='';
+function vacStartChanged() {
+  const start=document.getElementById('vac-start').value, end=document.getElementById('vac-end');
+  if(start>='2000') { // ignora ano ainda sendo digitado (ex.: 0002)
+    if(!end.value||end.value===vacAutoEnd||end.value<start) end.value=vacAutoEnd=start;
+    end.min=start;
+  }
+  renderVacDays();
+}
+function renderVacDays() {
+  const start=document.getElementById('vac-start').value, end=document.getElementById('vac-end').value;
+  const n=start>='2000'&&end>=start ? diff(start,end)+1 : 0;
+  document.getElementById('vac-days-info').textContent=n?`Total: ${n} dia${n>1?'s':''}`:'';
 }
 function saveVacation() {
   const name=document.getElementById('vac-name').value.trim()||'Férias';
@@ -909,7 +1630,7 @@ function saveVacation() {
 }
 function deleteVacation(id) {
   if(!confirm('Remover este período de férias?')) return;
-  S.vacations=S.vacations.filter(v=>v.id!==id);
+  if(!guarded(()=>{ S.vacations=S.vacations.filter(v=>v.id!==id); },'Acerte primeiro os dias vizinhos às férias.')) return;
   persist(); renderVacations(); renderCalendar();
 }
 function renderVacations() {
@@ -924,7 +1645,7 @@ function renderVacations() {
     return `<div class="vac-card">
       <div class="vac-icon">🏖️</div>
       <div class="vac-info">
-        <div class="vac-name">${v.name}</div>
+        <div class="vac-name">${esc(v.name)}</div>
         <div class="vac-dates">${dispDate(v.start)} – ${dispDate(v.end)}</div>
         <div class="vac-days">${days} dia${days>1?'s':''}</div>
       </div>
@@ -938,13 +1659,17 @@ function renderVacations() {
 //
 function openSettings() {
   document.getElementById('s-start-date').value=S.cycleStart||'';
-  document.getElementById('s-first-shift').value=S.firstShift;
+  fillPosSelect('s-first-shift',S.type,S.firstPos);
   document.getElementById('t-m-start').value=S.times.mStart;
   document.getElementById('t-m-end').value=S.times.mEnd;
   document.getElementById('t-a-start').value=S.times.aStart;
   document.getElementById('t-a-end').value=S.times.aEnd;
   document.getElementById('t-n-start').value=S.times.nStart;
   document.getElementById('t-n-end').value=S.times.nEnd;
+  document.getElementById('t-f-start').value=S.times.fStart;
+  document.getElementById('t-f-end').value=S.times.fEnd;
+  renderHolidaySettings();
+  draftType=S.type;
   updateTypeUI(S.type);
   renderCycleOverrides();
   document.getElementById('settings-modal').classList.remove('hidden');
@@ -957,13 +1682,12 @@ function renderCycleOverrides() {
     el.innerHTML = '<div style="padding:12px 16px;font-size:13px;color:#8e8e93">Nenhuma redefinição cadastrada.</div>';
     return;
   }
-  const META = buildMeta(S.times);
   const sorted = [...S.cycleOverrides].sort((a,b) => a.date.localeCompare(b.date));
   el.innerHTML = sorted.map((o,i) => `
     <div class="settings-row">
       <div>
         <div style="font-size:15px;font-weight:500">${dispDate(o.date)}</div>
-        <div style="font-size:12px;color:#8e8e93">Turno: ${META[o.firstShift]?.label||o.firstShift}</div>
+        <div style="font-size:12px;color:#8e8e93">${TYPE_NAMES[o.type]} · ${posLabel(o.type,o.pos)}</div>
       </div>
       <button onclick="deleteCycleOverride('${o.date}')" style="background:none;border:none;font-size:20px;color:#ff3b30;cursor:pointer">🗑️</button>
     </div>`).join('');
@@ -971,56 +1695,211 @@ function renderCycleOverrides() {
 
 function openCycleOverrideModal() {
   document.getElementById('co-date').value = '';
-  document.getElementById('co-shift').value = 'morning';
-  document.getElementById('co-night-opt').disabled = S.type === '6x3';
+  document.getElementById('co-type').value = S.type;
+  fillPosSelect('co-shift', S.type, 0);
   document.getElementById('cycle-override-modal').classList.remove('hidden');
 }
 
 function saveCycleOverride() {
   const date = document.getElementById('co-date').value;
-  const firstShift = document.getElementById('co-shift').value;
+  const type = document.getElementById('co-type').value;
+  const pos = Number(document.getElementById('co-shift').value);
   if (!date) { alert('Selecione a data.'); return; }
   if (!S.cycleStart) { alert('Configure o início do ciclo primeiro.'); return; }
   if (date <= S.cycleStart) { alert('A data deve ser posterior ao início do ciclo.'); return; }
   // Substitui se já existe uma redefinição na mesma data
-  S.cycleOverrides = S.cycleOverrides.filter(o => o.date !== date);
-  S.cycleOverrides.push({ date, firstShift });
+  if (!guarded(() => {
+    S.cycleOverrides = S.cycleOverrides.filter(o => o.date !== date);
+    S.cycleOverrides.push({ date, type, pos, firstShift:CYCLE[type].pattern[pos] });
+  }, 'Lance primeiro as folgas antes da nova escala e depois salve a redefinição.')) return;
   persist();
   closeModal('cycle-override-modal');
   renderCycleOverrides();
+  updateTypeUI(draftType||S.type);
   renderCalendar();
 }
 
 function deleteCycleOverride(date) {
-  S.cycleOverrides = S.cycleOverrides.filter(o => o.date !== date);
+  if (!guarded(() => { S.cycleOverrides = S.cycleOverrides.filter(o => o.date !== date); }, 'Acerte primeiro os dias em volta desta data.')) return;
   persist();
   renderCycleOverrides();
+  updateTypeUI(draftType||S.type);
   renderCalendar();
 }
-function setType(t) { S.type=t; updateTypeUI(t); }
+let draftType=null; // tipo escolhido na tela, só vale depois de salvar
+function setType(t) {
+  if(t!==draftType) { // mantém o turno escolhido, se existir no outro tipo
+    const cur=CYCLE[draftType||S.type].pattern[document.getElementById('s-first-shift').value];
+    fillPosSelect('s-first-shift',t,validPos(t,null,cur));
+  }
+  draftType=t; updateTypeUI(t);
+}
 function updateTypeUI(t) {
   document.querySelectorAll('#type-seg .seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
-  const hide=t==='6x3';
-  document.getElementById('night-opt').disabled=hide;
+  // Mostra só os horários usados na escala ou em alguma redefinição de ciclo
+  const used=[t,...S.cycleOverrides.map(o=>o.type)], hide=used.every(x=>x==='6x3'), fixed=used.includes('6x3f');
+  document.getElementById('fixed-card').style.display=fixed?'':'none';
+  document.getElementById('fixed-note').style.display=used.every(x=>x==='6x3f')?'':'none';
   document.getElementById('night-row-1').style.display=hide?'none':'';
   document.getElementById('night-row-2').style.display=hide?'none':'';
-  if(hide&&document.getElementById('s-first-shift').value==='night')
-    document.getElementById('s-first-shift').value='morning';
 }
 function saveSettings() {
   const start=document.getElementById('s-start-date').value;
   if(!start){ alert('Selecione a data de início.'); return; }
-  S.cycleStart=start; S.firstShift=document.getElementById('s-first-shift').value;
+  const timeIds=['t-m-start','t-m-end','t-a-start','t-a-end','t-n-start','t-n-end','t-f-start','t-f-end'];
+  if(timeIds.some(id=>!document.getElementById(id).value)){ alert('Preencha todos os horários dos turnos.'); return; }
+  const type=draftType||S.type, pos=Number(document.getElementById('s-first-shift').value);
+  const startChanged=start!==S.cycleStart||pos!==S.firstPos||type!==S.type;
+  if(S.cycleStart&&startChanged&&!confirm('Isso recalcula a escala inclusive nos dias que já passaram.\n\nPara mudar só a partir de uma data, cancele e use "Adicionar redefinição de ciclo".\n\nRecalcular mesmo assim?')) return;
+  if(!guarded(()=>{
+  S.type=type; S.cycleStart=start; S.firstPos=pos; S.firstShift=CYCLE[type].pattern[pos];
   S.times={ mStart:document.getElementById('t-m-start').value, mEnd:document.getElementById('t-m-end').value,
     aStart:document.getElementById('t-a-start').value, aEnd:document.getElementById('t-a-end').value,
-    nStart:document.getElementById('t-n-start').value, nEnd:document.getElementById('t-n-end').value };
+    nStart:document.getElementById('t-n-start').value, nEnd:document.getElementById('t-n-end').value,
+    fStart:document.getElementById('t-f-start').value, fEnd:document.getElementById('t-f-end').value };
+  },'Confira os horários dos turnos, o início do ciclo e os dias alterados à mão.')) return;
   persist(); closeModal('settings-modal'); renderCalendar();
-  document.getElementById('fab').style.display='flex';
+  const later=S.cycleOverrides.filter(o=>o.date>start).sort((a,b)=>a.date.localeCompare(b.date));
+  if(startChanged&&later.length)
+    alert('Atenção: continua valendo a redefinição de ciclo em '+later.map(o=>dispDate(o.date)).join(', ')+'. Se ela não serve mais, apague em ⚙️.');
 }
 function confirmReset() {
-  if(confirm('Limpar todas as alterações manuais?')) {
-    S.overrides={}; persist(); closeModal('settings-modal'); renderCalendar();
-  }
+  const ch=Object.values(S.overrides).filter(o=>o.type);
+  if(!ch.length) { alert('Não há alterações manuais para limpar.'); return; }
+  const conv=ch.filter(o=>o.type==='convocacao').length, hol=ch.filter(o=>o.type==='holiday').length;
+  const other=ch.length-conv-hol;
+  const list=[conv&&`• Convocações: ${conv}`,hol&&`• Feriados: ${hol}`,other&&`• Outros dias alterados: ${other}`].filter(Boolean).join('\n');
+  if(!confirm(`Isso apaga, em todos os meses:\n${list}\n\nAs anotações, as férias, os sobreavisos e a agenda são mantidos. Não dá para desfazer. Apagar?`)) return;
+  if(!guarded(()=>Object.entries(S.overrides).forEach(([ds,o])=>{
+    if(o.note) S.overrides[ds]={ type:null, note:o.note, fromAuto:true };
+    else delete S.overrides[ds];
+  }),'Uma redefinição de ciclo depende das folgas lançadas à mão. Apague a redefinição antes de limpar.')) return;
+  persist(); closeModal('settings-modal'); renderCalendar();
+}
+
+//
+//  FERIADOS NAS CONFIGURAÇÕES (valem na hora, sem precisar salvar)
+//
+function holidaysChanged() { holidayCache={}; persist(); renderHolidaySettings(); renderCalendar(); }
+const holOpen=new Set(); // grupos abertos na tela
+function renderHolidaySettings() {
+  const y=S.year, dm=ds=>`${ds.slice(8)}/${ds.slice(5,7)}`;
+  document.getElementById('hol-groups').innerHTML=holidayGroups().map(g=>{
+    const on=!S.holOff.includes(g.id), isOn=h=>on&&!S.holOff.includes(`${g.id}:${h.k}`);
+    const items=g.items.map(h=>({h,ds:holidayDate(h.k,y)})).filter(x=>x.ds).sort((a,b)=>a.ds.localeCompare(b.ds));
+    return `<details class="hol-group" ${holOpen.has(g.id)?'open':''} ontoggle="holOpen[this.open?'add':'delete']('${g.id}')">
+      <summary><input type="checkbox" aria-label="${esc(g.name)}" ${on?'checked':''} onchange="toggleHol('${g.id}',this.checked)">
+        <span>${esc(g.name)}<small>${on?`${items.filter(x=>isOn(x.h)).length} de ${items.length} marcados · toque para ver`:'Desmarcado: não aparece nem conta 100%'}</small></span></summary>
+      ${items.map(({h,ds})=>`<label class="hol-item"><input type="checkbox" ${isOn(h)?'checked':''} ${on?'':'disabled'} onchange="toggleHol('${g.id}:${h.k}',this.checked)">${dm(ds)} · ${esc(h.name)}${h.from>y?` <small>(a partir de ${h.from})</small>`:''}</label>`).join('')}
+      ${/^c/.test(g.id)&&S.holCities.includes(g)?`<button class="hol-remove" onclick="removeHolCity('${g.id}')">Remover ${esc(g.name)}</button>`:''}
+    </details>`;
+  }).join('');
+  document.getElementById('local-hols').innerHTML=S.localHols.map((h,i)=>`<div class="settings-row"><label>${h.md.slice(3)}/${h.md.slice(0,2)}${h.year?`/${h.year}`:''} · ${esc(h.name)}<small style="display:block;color:#6c6c70">${h.year?'Só nesse ano':'Todo ano'}</small></label>
+    <button onclick="removeLocalHol(${i})" aria-label="Remover feriado" style="background:none;border:none;font-size:20px;cursor:pointer">🗑️</button></div>`).join('');
+}
+function toggleHol(key, on) {
+  S.holOff=S.holOff.filter(x=>x!==key);
+  if(!on) S.holOff.push(key);
+  holidaysChanged();
+}
+function removeHolCity(id) {
+  S.holCities=S.holCities.filter(g=>g.id!==id);
+  S.holOff=S.holOff.filter(x=>x!==id&&!x.startsWith(id+':'));
+  holidaysChanged();
+}
+function addLocalHol() {
+  const d=document.getElementById('lh-date').value, name=document.getElementById('lh-name').value.trim();
+  if(!(d>='2000')||!name) { alert('Preencha a data e o nome do feriado.'); return; }
+  const h={md:d.slice(5),name};
+  if(!document.getElementById('lh-repeat').checked) h.year=Number(d.slice(0,4));
+  S.localHols=[...S.localHols.filter(x=>x.md!==h.md||x.year!==h.year),h].sort((a,b)=>a.md.localeCompare(b.md));
+  document.getElementById('lh-date').value=''; document.getElementById('lh-name').value='';
+  holidaysChanged();
+  showToast(`🎉 Feriado lançado: ${dispDate(d)}`);
+}
+function removeLocalHol(i) { S.localHols=S.localHols.filter((_,k)=>k!==i); holidaysChanged(); }
+
+//
+//  BUSCA DE FERIADOS POR CIDADE
+//
+// Base pública (licença MIT): github.com/joaopbini/feriados-brasil. Só é lida ao tocar em Buscar;
+// o resultado fica gravado no aparelho. Nenhum dado da pessoa é enviado.
+const HOL_API='https://raw.githubusercontent.com/joaopbini/feriados-brasil/master/dados/';
+const holData={};
+async function holJson(path) {
+  if(!holData[path]) { const x=await fetch(HOL_API+path); if(!x.ok) throw new Error(x.status); holData[path]=await x.json(); }
+  return holData[path];
+}
+function plain(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+function citySay(html) { document.getElementById('city-result').innerHTML=html; }
+let cityHits=[];
+async function searchCity() {
+  const q=plain(document.getElementById('city-q').value);
+  if(q.length<3) { citySay('Digite pelo menos 3 letras do nome da cidade.'); return; }
+  citySay('Buscando…');
+  try {
+    const [cities,ufs]=await Promise.all([holJson('localizacao/municipios/municipios.json'),holJson('localizacao/estados/estados.json')]);
+    const uf=Object.fromEntries(ufs.map(u=>[u.codigo_uf,u.uf]));
+    const all=cities.map(c=>({code:Number(c.codigo_ibge),name:String(c.nome),uf:uf[c.codigo_uf],p:plain(c.nome)}));
+    const exact=all.filter(c=>c.p===q), part=all.filter(c=>c.p!==q&&c.p.includes(q)).sort((a,b)=>b.p.startsWith(q)-a.p.startsWith(q));
+    cityHits=[...exact,...part].slice(0,Math.max(8,exact.length));
+    citySay(cityHits.length?'Toque na cidade certa:'+cityHits.map((c,i)=>`<button class="city-hit" onclick="addCity(${i})">${esc(c.name)} · ${esc(c.uf)}</button>`).join('')
+      :'Nenhuma cidade com esse nome. Confira a escrita.');
+  } catch(e) { citySay('⚠️ Não consegui buscar. Confira a internet e tente de novo, ou lance o feriado à mão.'); }
+}
+// Feriado móvel vira distância da Páscoa; os demais repetem no mesmo dia
+function holidayKey(ds, name) {
+  const off=diff(easter(Number(ds.slice(0,4))),ds), n=plain(name);
+  return off===60||off===-2||/corpus|carnaval|cinzas|ascens|pentecost/.test(n) ? `e${off}` : ds.slice(5);
+}
+async function addCity(i) {
+  const c=cityHits[i], id='c'+c.code;
+  const done=n=>{ holOpen.add(id); S.holOff=S.holOff.filter(x=>x!==id); holidaysChanged(); citySay(`✅ ${esc(c.name)} incluída, com ${n} feriado${n===1?'':'s'}. <b>Confira a lista acima</b>: ela vem de uma base pública e pode ter falhas. Desmarque as cidades onde você não trabalha${c.uf==='SP'?'':' e o estadual de São Paulo'}.`); };
+  const ready=HOLIDAY_GROUPS.find(g=>g.id===id);
+  if(ready) { done(ready.items.length); return; }
+  citySay('Buscando os feriados…');
+  try {
+    let y=new Date().getFullYear(), list;
+    try { list=await holJson(`feriados/municipal/json/${y}.json`); } catch(e) { y--; list=await holJson(`feriados/municipal/json/${y}.json`); }
+    let rows=list.filter(x=>Number(x.codigo_ibge)===c.code);
+    const found=rows.length;
+    if(c.uf!=='SP') rows=[...(await holJson(`feriados/estadual/json/${y}.json`)).filter(x=>x.uf===c.uf),...rows];
+    const nac=HOLIDAY_GROUPS[0].items.map(h=>h.k).concat(c.uf==='SP'?['07-09']:[]), items=[];
+    rows.forEach(x=>{
+      const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(x.data); if(!m) return;
+      const k=holidayKey(`${m[3]}-${m[2]}-${m[1]}`,x.nome);
+      if(HOL_KEY.test(k)&&!nac.includes(k)&&!items.some(h=>h.k===k)) items.push({k,name:String(x.nome)+(x.tipo==='ESTADUAL'?' (estadual)':'')});
+    });
+    if(!items.length) {
+      citySay(`A base ${found?`só lista feriados nacionais para ${esc(c.name)}`:`não tem feriados de ${esc(c.name)}`}. <a href="https://www.google.com/search?q=${encodeURIComponent(`feriados municipais ${c.name} ${c.uf} ${y}`)}" target="_blank" rel="noopener">Procurar no Google</a> e lançar à mão abaixo.`);
+      return;
+    }
+    S.holCities=[...S.holCities.filter(g=>g.id!==id),{id,name:`${c.name} · ${c.uf}`,scope:c.name,items}];
+    done(items.length);
+  } catch(e) { citySay('⚠️ Não consegui buscar. Confira a internet e tente de novo, ou lance o feriado à mão.'); }
+}
+
+//
+//  BACKUP
+//
+function saveBackup() {
+  persist();
+  const data={ app:'escala-de-turno', savedAt:new Date().toISOString(), data:JSON.parse(localStorage.getItem(STORE_KEY)) };
+  shareOrDownload(new File([JSON.stringify(data,null,1)],`escala-backup-${fd(new Date())}.json`,{type:'application/json'}));
+}
+async function restoreBackup(input) {
+  const file=input.files[0]; input.value='';
+  if(!file) return;
+  let b=null;
+  try { b=JSON.parse(await file.text()); } catch(e){}
+  if(!b||b.app!=='escala-de-turno'||!b.data||typeof b.data!=='object') { alert('Este arquivo não é um backup da Escala. Nada foi alterado.'); return; }
+  const n=x=>Object.keys(x||{}).length;
+  const when=b.savedAt&&!isNaN(new Date(b.savedAt))?new Date(b.savedAt).toLocaleString('pt-BR'):'data desconhecida';
+  if(!confirm(`Backup de ${when}:\n• Dias com alteração ou anotação: ${n(b.data.overrides)}\n• Períodos de férias: ${n(b.data.vacations)}\n• Sobreavisos: ${n(b.data.oncall)}\n• Compromissos: ${n(b.data.agenda)}\n\nEle substitui tudo o que está neste aparelho. Restaurar?`)) return;
+  S.agenda.forEach(a=>cancelNotification(a.id));
+  applyData(b.data); persist();
+  closeModal('settings-modal'); goToday(); scheduleAllNotifications();
+  showToast('Backup restaurado');
 }
 
 //
@@ -1034,7 +1913,8 @@ function changeMonth(d) {
 }
 function goToday() {
   const n=new Date(); S.year=n.getFullYear(); S.month=n.getMonth();
-  showTab('calendar'); renderCalendar();
+  if(S.currentTab!=='hours') showTab('calendar'); // na aba Horas, só volta ao mês atual
+  renderCalendar();
 }
 
 // MONTH PICKER
@@ -1092,7 +1972,7 @@ function shareMonth() {
   const year = S.year, month = S.month;
   const total = new Date(year, month + 1, 0).getDate();
   const WSHORT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sab'];
-  const shiftEmoji = { morning:'🌅', afternoon:'🌆', night:'🌙', off:'😴', vacation:'🏖️', holiday:'🎉', convocacao:'📢' };
+  const shiftEmoji = { morning:'🌅', afternoon:'🌆', night:'🌙', fixed:'💼', off:'😴', vacation:'🏖️', holiday:'🎉', convocacao:'📢' };
 
   let lines = [`📅 *Escala — ${MONTHS[month]} ${year}*\n`];
   const counts = {};
@@ -1108,7 +1988,8 @@ function shareMonth() {
     if (shift) counts[shift]++;
     let line = `${emoji} *${d}* (${WSHORT[dow]}) — ${m ? m.label : '—'}`;
     if (shift === 'convocacao' && ov && ov.convShift) line += ` · ${META[ov.convShift].label}`;
-    if (ov && ov.note) line += `\n   📝 ${ov.note}`;
+    if (holidayOf(ds)) line += ` · 🎉 ${holidayOf(ds).name}`;
+    if (isOncallDay(ds)) line += ' · 📟 Sobreaviso';
     lines.push(line);
   }
 
@@ -1120,7 +2001,7 @@ function shareMonth() {
   const text = lines.join('\n');
 
   if (navigator.share) {
-    navigator.share({ title: `Escala ${MONTHS[month]} ${year}`, text });
+    navigator.share({ title: `Escala ${MONTHS[month]} ${year}`, text }).catch(()=>{}); // cancelar não é erro
   } else {
     navigator.clipboard.writeText(text).then(() => {
       alert('Escala copiada! Cole no WhatsApp ou onde quiser.');
@@ -1137,19 +2018,18 @@ function shareMonth() {
 function renderDayAgenda(ds) {
   const el = document.getElementById('day-agenda-block');
   const items = S.agenda.filter(a => a.date === ds).sort((a,b) => a.time.localeCompare(b.time));
-  if (!items.length) { el.innerHTML=''; return; }
-  el.innerHTML = `
+  el.innerHTML = (items.length?`
     <div class="section-label" style="margin-top:4px">Compromissos do dia</div>
     <div class="settings-card" style="margin-bottom:14px">
       ${items.map(a=>`
         <div class="settings-row" style="gap:10px">
           <div style="flex:1">
-            <div style="font-size:15px;font-weight:600">📋 ${a.title}</div>
-            <div style="font-size:12px;color:#8e8e93;margin-top:2px">🕐 ${a.time}${a.note?' · '+a.note:''}</div>
+            <div style="font-size:15px;font-weight:600">📋 ${esc(a.title)}</div>
+            <div style="font-size:12px;color:#8e8e93;margin-top:2px">🕐 ${a.time}${a.note?' · '+esc(a.note):''}</div>
           </div>
           <button onclick="deleteAgenda(${a.id});renderDayAgenda('${ds}')" style="background:none;border:none;font-size:18px;color:#ff3b30;cursor:pointer;flex-shrink:0">🗑️</button>
         </div>`).join('')}
-    </div>
+    </div>`:'')+`
     <button onclick="openAgendaModal('${ds}');closeModal('day-modal')" style="width:100%;background:#007aff;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:14px">+ Adicionar compromisso neste dia</button>`;
 }
 
@@ -1160,6 +2040,7 @@ function openAgendaModal(dateStr) {
   document.getElementById('ag-time').value='08:00';
   document.getElementById('ag-alert').value='60';
   document.getElementById('ag-note').value='';
+  document.getElementById('ag-cal').checked=true;
   document.getElementById('agenda-modal').classList.remove('hidden');
 }
 
@@ -1171,18 +2052,23 @@ function saveAgenda() {
   const note=document.getElementById('ag-note').value.trim();
   if(!title){alert('Digite o nome do compromisso.');return;}
   if(!date){alert('Selecione a data.');return;}
+  if(alertMin>0&&!time){alert('Selecione o horário para receber o lembrete.');return;}
   const item={id:Date.now(),title,date,time,alertMin,note};
+  // Se a hora do lembrete já passou, não avisa logo após salvar
+  if(alertMin>0&&alertTimeOf(item)<=Date.now()) item.notified=true;
   S.agenda.push(item);
   persist();
   scheduleNotification(item);
   closeModal('agenda-modal');
   renderAgenda();
   renderCalendar();
+  if(document.getElementById('ag-cal').checked) sendToCalendar(item.id);
 }
 
 function deleteAgenda(id) {
   if(!confirm('Remover este compromisso?'))return;
   S.agenda=S.agenda.filter(a=>a.id!==id);
+  cancelNotification(id);
   persist();
   renderAgenda();
   renderCalendar();
@@ -1195,7 +2081,7 @@ function renderAgenda() {
 
   // Verifica permissão de notificação
   const bar=document.getElementById('agenda-notif-bar');
-  if(Notification.permission==='default') bar.style.display='block';
+  if(notifPermission()==='default') bar.style.display='block';
   else bar.style.display='none';
 
   if(!S.agenda.length){
@@ -1216,11 +2102,12 @@ function renderAgenda() {
         <div class="agenda-mon">${MONTHS[dt.getMonth()].substring(0,3)}</div>
       </div>
       <div class="agenda-info">
-        <div class="agenda-title">${a.title}</div>
+        <div class="agenda-title">${esc(a.title)}</div>
         <div class="agenda-time">🕐 ${a.time||'—'} ${isPast?'· <span style="color:#ff3b30">Passou</span>':''}</div>
         ${m?`<div class="agenda-shift" style="color:${m.dot}">${m.emoji} ${m.label}</div>`:''}
         ${a.alertMin>0?`<div class="agenda-alert">🔔 ${alertTxt}</div>`:''}
-        ${a.note?`<div style="font-size:12px;color:#8e8e93;margin-top:2px">📝 ${a.note}</div>`:''}
+        ${a.note?`<div style="font-size:12px;color:#8e8e93;margin-top:2px">📝 ${esc(a.note)}</div>`:''}
+        ${isPast?'':`<button class="agenda-cal" onclick="sendToCalendar(${a.id})">📅 Pôr no calendário do celular</button>`}
       </div>
       <button class="agenda-delete" onclick="deleteAgenda(${a.id})">🗑️</button>
     </div>`;
@@ -1228,33 +2115,91 @@ function renderAgenda() {
 }
 
 // NOTIFICAÇÕES
+// Nem todo navegador tem notificação (ex.: Safari do iPhone sem o app instalado)
+function notifPermission() { return 'Notification' in window ? Notification.permission : 'unsupported'; }
+
 function requestNotifPermission() {
+  if(notifPermission()==='unsupported') return;
   Notification.requestPermission().then(p=>{
-    document.getElementById('agenda-notif-bar').style.display = p==='granted'?'none':'block';
+    document.getElementById('agenda-notif-bar').style.display = p==='default'?'block':'none';
     if(p==='granted') {
-      S.agenda.forEach(scheduleNotification);
-      alert('Notificações ativadas! Você receberá alertas dos compromissos.');
+      scheduleAllNotifications();
+      alert('Notificações ativadas! Elas chegam enquanto o app estiver aberto.');
     }
   });
 }
 
+const MAX_TIMEOUT=2147483647; // limite do setTimeout (~24,8 dias); acima disso dispara na hora
+const notifTimers={};         // id do compromisso -> timer
+
+function alertTimeOf(item) { return new Date(`${item.date}T${item.time}`).getTime()-item.alertMin*60000; }
+function cancelNotification(id) { clearTimeout(notifTimers[id]); delete notifTimers[id]; }
+
 function scheduleNotification(item) {
-  if(!item.alertMin||item.alertMin===0)return;
-  if(Notification.permission!=='granted')return;
-  if(!item.time)return;
-  const alertTime=new Date(`${item.date}T${item.time}`).getTime()-(item.alertMin*60000);
-  const delay=alertTime-Date.now();
-  if(delay<=0)return;
-  setTimeout(()=>{
-    new Notification(`📋 ${item.title}`,{
-      body:`Compromisso em ${item.alertMin>=60?item.alertMin/60+'h':item.alertMin+'min'} — ${item.time}${item.note?' · '+item.note:''}`,
-      icon:'icon-192.png'
-    });
-  },delay);
+  cancelNotification(item.id);
+  if(!item.alertMin||!item.time||item.notified) return;
+  if(notifPermission()!=='granted') return;
+  const now=Date.now(), at=alertTimeOf(item);
+  if(now>=at+item.alertMin*60000) return; // compromisso já começou
+  if(at<=now) { fireNotification(item); return; } // o app estava fechado na hora do lembrete
+  notifTimers[item.id]=setTimeout(()=>scheduleNotification(item),Math.min(at-now,MAX_TIMEOUT));
 }
 
-function scheduleAllNotifications() {
-  if(Notification.permission==='granted') S.agenda.forEach(scheduleNotification);
+async function fireNotification(item) {
+  item.notified=true; persist();
+  const title=`📋 ${item.title}`;
+  const opts={ body:`${dispDate(item.date)}, ${item.time}${item.note?' · '+item.note:''}`, tag:'agenda-'+item.id };
+  try {
+    // No Android a notificação só funciona pelo service worker
+    const reg='serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(()=>null) : null;
+    if(reg&&reg.active) await reg.showNotification(title,opts);
+    else new Notification(title,opts);
+  } catch(e) { item.notified=false; persist(); console.warn('Falha ao notificar',e); }
+}
+
+function scheduleAllNotifications() { S.agenda.forEach(scheduleNotification); }
+// Com o app em segundo plano os timers atrasam: confere de novo ao voltar
+let renderedDay=fd(new Date());
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) return;
+  scheduleAllNotifications();
+  const today=fd(new Date()); // app deixado aberto de um dia para o outro
+  if(today!==renderedDay) { renderedDay=today; renderCalendar(); }
+});
+
+// CALENDÁRIO DO CELULAR (.ics)
+function buildICS(a) {
+  const esc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const enc=new TextEncoder();
+  // O formato limita cada linha a 75 bytes; a continuação começa com espaço
+  const fold=l=>{ let out='',n=0; for(const ch of l){ const b=enc.encode(ch).length; if(n+b>74){ out+='\r\n '; n=1; } out+=ch; n+=b; } return out; };
+  const day=a.date.replace(/-/g,'');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Escala de Turno//PT-BR','BEGIN:VEVENT',
+    `UID:escala-${a.id}@escala-app`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`];
+  if(a.time) L.push(`DTSTART:${day}T${a.time.replace(':','')}00`,'DURATION:PT1H');
+  else L.push(`DTSTART;VALUE=DATE:${day}`);
+  L.push(`SUMMARY:${esc(a.title)}`);
+  if(a.note) L.push(`DESCRIPTION:${esc(a.note)}`);
+  if(a.alertMin>0&&a.time) L.push('BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc(a.title)}`,`TRIGGER:-PT${a.alertMin}M`,'END:VALARM');
+  L.push('END:VEVENT','END:VCALENDAR');
+  return L.map(fold).join('\r\n')+'\r\n';
+}
+function sendToCalendar(id) {
+  const a=S.agenda.find(x=>x.id===id); if(!a) return;
+  const file=new File([buildICS(a)],`compromisso-${a.date}.ics`,{type:'text/calendar'});
+  shareOrDownload(file);
+}
+// No celular abre o menu de compartilhar; no computador, ou se não der, baixa
+function shareOrDownload(file) {
+  const download=()=>{
+    const url=URL.createObjectURL(file), l=document.createElement('a');
+    l.href=url; l.download=file.name; document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  };
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]}))
+    navigator.share({files:[file]}).catch(e=>{ if(e.name!=='AbortError') download(); });
+  else download();
 }
 
 // EXPORT PDF
@@ -1265,13 +2210,14 @@ function exportPDF() {
   const firstDow = new Date(year, month, 1).getDay();
   const WSHORT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
+  // Mesmas cores do calendário na tela
   const bgMap = {
-    morning:'#FFF176', afternoon:'#FFCCBC', night:'#D1C4E9',
-    off:'#B2DFDB', vacation:'#B3E5FC', holiday:'#FFCDD2', convocacao:'#E1BEE7'
+    morning:'#FFF176', afternoon:'#F48FB1', night:'#B39DDB', fixed:'#FFCC80',
+    off:'#A5D6A7', vacation:'#81D4FA', holiday:'#EF9A9A', convocacao:'#CE93D8'
   };
   const clMap = {
-    morning:'#6D4C00', afternoon:'#870000', night:'#311B92',
-    off:'#00544A', vacation:'#01579B', holiday:'#B71C1C', convocacao:'#4A148C'
+    morning:'#5D4000', afternoon:'#880033', night:'#311B92', fixed:'#6d3200',
+    off:'#1B5E20', vacation:'#01579B', holiday:'#B71C1C', convocacao:'#4A148C'
   };
 
   let cells = '';
@@ -1281,12 +2227,16 @@ function exportPDF() {
     const dow = new Date(year, month, d).getDay();
     const shift = effectiveShift(ds);
     const m = shift ? META[shift] : null;
-    const bg = shift ? bgMap[shift] : '#f5f5f5';
-    const cl = shift ? clMap[shift] : '#333';
+    const conv = shift==='convocacao' ? S.overrides[ds].convShift : null;
+    const bg = shift ? bgMap[conv||shift] : '#f5f5f5';
+    const cl = shift ? clMap[conv||shift] : '#333';
     const sundayStyle = dow === 0 ? 'border-left:2px solid #e57373;' : '';
-    cells += `<td style="background:${bg};color:${cl};${sundayStyle}">
-      <div class="dn">${d}</div>
-      ${m ? `<div class="ds">${m.emoji} ${m.short}</div>` : ''}
+    const hol = holidayOf(ds);
+    cells += `<td style="background:${bg};color:${cl};${sundayStyle}${shift==='convocacao'?'border:4px solid #d50000;':''}">
+      <div class="dn">${d}${hol?' <span style="background:#1c1c1e;color:#fff;font-size:8px;padding:1px 3px;border-radius:3px">FER</span>':''}</div>
+      ${m ? `<div class="ds">${m.emoji} ${m.short}${conv?'<br>'+META[conv].label:''}</div>` : ''}
+      ${hol?`<div style="font-size:8px">${esc(hol.name)}</div>`:''}
+      ${isOncallDay(ds)?'<div style="font-size:8px;background:#00695c;color:#fff;border-radius:3px;padding:1px 3px;margin-top:2px">Sobreaviso</div>':''}
     </td>`;
     if (dow === 6 && d < total) cells += '</tr><tr>';
   }
@@ -1294,7 +2244,7 @@ function exportPDF() {
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
   <title>Escala ${MONTHS[month]} ${year}</title>
   <style>
-    *{box-sizing:border-box;margin:0;padding:0}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{font-family:-apple-system,sans-serif;padding:16px;background:#fff}
     h2{text-align:center;font-size:18px;margin-bottom:12px;color:#1c1c1e}
     table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -1326,21 +2276,29 @@ function exportPDF() {
 //  INIT
 //
 hydrate();
-S.currentTab='calendar';
-showTab('calendar');
-renderCalendar();
+if(TEST_MODE) document.getElementById('test-bar').style.display='block';
+// Volta da calculadora: reabre a aba de onde saiu, no mesmo mês
+function openFromHash() {
+  const m=/^#(horas|escala)=(\d{4})-(0[1-9]|1[0-2])$/.exec(location.hash);
+  if(m) { S.year=Number(m[2]); S.month=Number(m[3])-1; history.replaceState(null,'',location.pathname+location.search); }
+  showTab(m&&m[1]==='horas'?'hours':'calendar');
+  renderCalendar();
+}
+openFromHash();
+addEventListener('pageshow',()=>{
+  try { netShown=localStorage.getItem(NET_KEY)==='1'; } catch(e) {}
+  renderNet();
+});
 scheduleAllNotifications();
 
 if(!S.cycleStart) {
   setTimeout(()=>{
-    const grid=document.getElementById('days-grid');
-    const msg=document.createElement('div');
-    msg.style='grid-column:1/-1;padding:24px;text-align:center;color:#8e8e93';
+    const msg=document.getElementById('setup-msg');
+    msg.style='padding:24px;text-align:center;color:#8e8e93';
     msg.innerHTML=`<div style="font-size:40px;margin-bottom:10px">📅</div>
       <div style="font-size:15px;font-weight:700;color:#1c1c1e;margin-bottom:6px">Configure sua escala</div>
       <div style="font-size:13px;margin-bottom:14px;line-height:1.5">Toque em ⚙️ para definir o tipo de escala,<br>data de início e horários dos turnos.</div>
       <button onclick="openSettings()" style="background:#007aff;color:#fff;border:none;border-radius:10px;padding:10px 22px;font-size:15px;font-weight:600;cursor:pointer">Configurar agora</button>`;
-    grid.appendChild(msg);
   },30);
 }
 
