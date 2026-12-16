@@ -186,10 +186,11 @@ details[open]>summary .resumo{display:none}
           <select id="base"><option>180</option><option>200</option><option>220</option></select></div>
         <div class="row"><label>Tem previdência privada?</label><input id="neosOn" type="checkbox"></div>
         <div class="row hide" id="neosRow"><label for="neosPct">Quanto contribui para a previdência</label><select id="neosPct"><option value="100">100%</option><option value="90">90%</option><option value="80">80%</option><option value="70">70%</option><option value="60">60%</option><option value="50">50%</option></select></div>
+        <div class="row"><label for="dep">Dependentes no imposto de renda</label><input id="dep" type="number" inputmode="numeric" step="1" min="0" autocomplete="off"></div>
         <div class="row"><label>Tem reembolso graduação?</label><input id="reembOn" type="checkbox"></div>
         <div class="row hide" id="reembRow"><label>Valor do reembolso por mês (R$)</label><input id="reemb" type="number" step="0.01"></div>
         <div class="row"><label>Benefícios fixos (aux+cesta+saúde)</label><input id="benef" type="number" step="0.01"></div>
-        <div class="hint">A escala já ajusta a base de horas e o adicional de turno (dá pra alterar). No reembolso, ponha o valor de um mês. Se em algum mês ele não vier, ou vier dobrado, escolha isso no resultado, antes de salvar.</div>
+        <div class="hint">A escala já ajusta a base de horas e o adicional de turno (dá pra alterar). Em dependentes, ponha quantos estão cadastrados na empresa para o imposto de renda. No reembolso, ponha o valor de um mês. Se em algum mês ele não vier, ou vier dobrado, escolha isso no resultado, antes de salvar.</div>
         <div class="row hide" id="renRow"><input id="renInput" type="text" style="flex:1;text-align:left;width:auto"><button class="btn p sm" id="renOk">OK</button></div>
         <div class="btnrow"><button class="btn s sm" id="renProf">Renomear perfil</button><button class="btn s sm" id="novoProf">Criar outro perfil</button></div>
       </details>
@@ -337,7 +338,8 @@ const TAB_IRRF=[
   {desde:"2026-01",
    // [base até, alíquota, parcela a deduzir]; 1e12 = sem limite
    faixas:[[2428.80,0,0],[2826.65,0.075,182.16],[3751.05,0.15,394.16],[4664.68,0.225,675.49],[1e12,0.275,908.73]],
-   descSimpl:607.20, // desconto simplificado mensal: usado quando for maior que INSS + previdência
+   descSimpl:607.20, // desconto simplificado mensal: usado quando for maior que INSS + previdência + dependentes
+   depIR:189.59, // dedução mensal por dependente
    // redutor da Lei 15.270: redConst - redCoef x rendimento, até o rendimento redLimite
    redConst:978.62, redCoef:0.133145, redLimite:7350},
 ];
@@ -373,6 +375,9 @@ function neos(base){return base>LEGAL.neosTeto?LEGAL.neosTeto*LEGAL.neosA1+(base
 // parte que a pessoa escolheu contribuir (50% a 100% do valor calculado)
 const neosDe=(c,base)=>c.neosOn?neos(base)*(c.neosPct??100)/100:0;
 
+// dedução dos dependentes cadastrados na empresa
+const depDe=c=>Math.max(Math.floor(+c.dep||0),0)*(LEGAL.depIR||0);
+
 const FER0={dias:30,per:1,abono:false,grat:"acordo",fixo:LEGAL.gratFixo,prov:0,h100:0,h50:0,not:0,sob:0,dsr:0,tur:0},DIS0={on:false,pct:0,m:[0,0,0,0,0,0]};
 // Recibo de férias: médias = total do período aquisitivo / 12, proporcional aos dias
 function recibo(c,f){
@@ -385,7 +390,7 @@ function recibo(c,f){
   // 10 dias vendidos para 20 de descanso: cada período paga meio dia vendido por dia de férias
   const ab=f.abono?soma/2:0,abT=f.grat==="terco"?ab/3:0;
   const bruto=soma+grat,vinss=inss(bruto),vneos=neosDe(c,bruto),prov=f.prov*k;
-  const baseIR=Math.max(bruto+abT-Math.max(vinss+vneos,LEGAL.descSimpl),0),virrf=Math.max(irrfTab(baseIR)-redutor(bruto+abT),0);
+  const baseIR=Math.max(bruto+abT-Math.max(vinss+vneos+depDe(c),LEGAL.descSimpl),0),virrf=Math.max(irrfTab(baseIR)-redutor(bruto+abT),0);
   // no mês de acerto a empresa refaz as médias de HE e noturno com o adicional de turno
   return {fer,he,not,sob,dsr,tur,grat,ab,abT,pago:bruto+ab+abT,bruto,vinss,vneos,prov,baseIR,virrf,heMes:he*(1+p),notMes:not*(1+p)};
 }
@@ -537,7 +542,7 @@ function mostrarVolta(v){
 
 // ===== perfis (dinâmicos) =====
 function newProfile(nome){return {id:"p"+Date.now()+Math.floor(Math.random()*999),nome:nome||"Eu",
-  salario:0,escala:"6x4",turnoOn:false,turnoPct:5,base:"180",neosOn:false,neosPct:100,reembOn:false,reemb:0,benef:0,reaj:{ano:anoReaj()}};}
+  salario:0,escala:"6x4",turnoOn:false,turnoPct:5,base:"180",neosOn:false,neosPct:100,dep:0,reembOn:false,reemb:0,benef:0,reaj:{ano:anoReaj()}};}
 function profiles(){let p=load("calc_profiles",null);if(!p||!p.length){p=[newProfile("Eu")];save("calc_profiles",p);}return p;}
 function saveProfiles(p){save("calc_profiles",p);}
 let curId=load("calc_cur",null);
@@ -572,7 +577,7 @@ const tipoAtual=()=>aba==="ferias"?$("tipo").value:"normal";
 function fillConfig(){const c=cur();
   $("histName").textContent=c.nome;
   $("salario").value=c.salario;$("escala").value=c.escala||"6x4";$("turnoPct").value=(c.turnoPct??5);$("base").value=c.base;$("reemb").value=c.reemb;$("benef").value=c.benef;
-  $("turnoOn").checked=c.turnoOn;$("neosOn").checked=c.neosOn;$("neosPct").value=c.neosPct??100;$("reembOn").checked=c.reembOn;
+  $("turnoOn").checked=c.turnoOn;$("neosOn").checked=c.neosOn;$("neosPct").value=c.neosPct??100;$("dep").value=c.dep||0;$("reembOn").checked=c.reembOn;
   const f={...FER0,...c.fer},d={...DIS0,...c.dis};
   Object.entries(CAMPOS).forEach(([id,k])=>$(id).value=f[k]);if(f.grat==="nao"){f.grat="acordo";f.per=2;}
   $("fGrat").value=f.grat;$("fPer").value=f.per;$("fAbono").checked=!!f.abono;
@@ -584,7 +589,7 @@ function fillConfig(){const c=cur();
 function readConfig(){updateCur(c=>{
   c.salario=parseFloat($("salario").value)||0;c.turnoPct=parseFloat($("turnoPct").value)||0;
   c.escala=$("escala").value;c.base=$("base").value;c.reemb=parseFloat($("reemb").value)||0;c.benef=parseFloat($("benef").value)||0;
-  c.turnoOn=$("turnoOn").checked;c.neosOn=$("neosOn").checked;c.neosPct=+$("neosPct").value||100;c.reembOn=$("reembOn").checked;
+  c.turnoOn=$("turnoOn").checked;c.neosOn=$("neosOn").checked;c.neosPct=+$("neosPct").value||100;c.dep=Math.max(Math.floor(+$("dep").value||0),0);c.reembOn=$("reembOn").checked;
   c.fer={grat:$("fGrat").value,per:+$("fPer").value||1,abono:$("fAbono").checked};Object.entries(CAMPOS).forEach(([id,k])=>c.fer[k]=parseFloat($(id).value)||0);
   if(c.sal&&salDe){const x=c.sal.find(x=>x.desde===salDe);if(x&&(x.v!==c.salario||x.f!==c.fer.fixo)){x.v=c.salario;x.f=c.fer.fixo;refazSal(c.sal,salDe);}}
   c.fer.dias=Math.min(Math.max(c.fer.dias,0),c.fer.abono?20:30);
@@ -637,7 +642,7 @@ function calc(){
   else{
     baseInss=trab+ferMes;vinss=inss(baseInss);vneos=neosDe(c,baseInss);
     // o IR do mês não inclui as férias, já tributadas no recibo
-    const rend=trab+reemb+RT.v,ded=vinss-(acerto?inss(ferMes):0)+vneos-(acerto?R.vneos:0)+RT.inss+RT.neos;
+    const rend=trab+reemb+RT.v,ded=vinss-(acerto?inss(ferMes):0)+vneos-(acerto?R.vneos:0)+RT.inss+RT.neos+depDe(c);
     baseIR=Math.max(rend-Math.max(ded,LEGAL.descSimpl),0);virrf=Math.max(irrfTab(baseIR)-redutor(rend),0);
     benef=c.benef||0;prov=baseInss+falta+reemb+adt13+RT.v+estorno+(acerto?R.ab+R.abT:0);
     vinss+=RT.inss;vneos+=RT.neos;
@@ -746,6 +751,7 @@ function pintarTabelas(){const M=d=>d.split("-").reverse().join("/"),top=LEGAL.i
   $("legalBox").innerHTML=
     `<div class="row"><label>INSS, desde ${M(LEGAL.inssDesde)}</label><span>teto ${BRL(LEGAL.inssTeto)}</span></div>`+
     `<div class="row"><label>IRRF, desde ${M(LEGAL.irrfDesde)}</label><span>até ${PCT(top[1])}, deduz ${BRL(top[2])}</span></div>`+
+    `<div class="row"><label>Dedução por dependente (IRRF)</label><span>${BRL(LEGAL.depIR)}</span></div>`+
     `<div class="row"><label>Redutor (Lei 15.270)</label><span>até rend. ${BRL(LEGAL.redLimite)}</span></div>`;}
 function renderLegal(){
   $("anoLegal").textContent=LEGAL.ano;$("anoChip").textContent=LEGAL.ano;
@@ -777,7 +783,7 @@ addEventListener("pageshow",e=>{if(e.persisted){lerOlho();calc();}});
 function refresh(){$("renRow").classList.add("hide");buildTabs();fillConfig();carregarHoras();calc();renderHist();anotarLiquido();}
 
 // eventos
-["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","ferd","rep","ute","reembX","d13","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
+["salario","turnoPct","base","dep","reemb","benef","he100","he50","hcomp","noturno","sob","ferd","rep","ute","reembX","d13","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
 ["turnoOn","neosOn","neosPct","reembOn","dOn"].forEach(k=>$(k).addEventListener("change",calc));
 $("base").addEventListener("change",calc);
 $("pvOk").onclick=()=>importarPrevia($("pvTx").value);
@@ -816,7 +822,7 @@ $("renInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefaul
 // um registro do mês, pela escala (prev) ou pelo ponto
 function registro(prev){const r=calc();
   const V=id=>{const e=$(id);return e?e.value:"";};
-  const inp={salario:V("salario"),turnoOn:$("turnoOn").checked,turnoPct:V("turnoPct"),base:V("base"),he100:V("he100"),he50:V("he50"),hcomp:V("hcomp"),noturno:V("noturno"),sob:V("sob"),ferd:V("ferd"),rep:V("rep"),ute:V("ute"),reembOn:$("reembOn").checked,reemb:V("reemb"),reembX:V("reembX"),d13:V("d13"),neosPct:$("neosOn").checked?V("neosPct"):"",benef:V("benef"),dis:$("dOn").checked?DISC.map(V):null};
+  const inp={salario:V("salario"),turnoOn:$("turnoOn").checked,turnoPct:V("turnoPct"),base:V("base"),he100:V("he100"),he50:V("he50"),hcomp:V("hcomp"),noturno:V("noturno"),sob:V("sob"),ferd:V("ferd"),rep:V("rep"),ute:V("ute"),reembOn:$("reembOn").checked,reemb:V("reemb"),reembX:V("reembX"),d13:V("d13"),neosPct:$("neosOn").checked?V("neosPct"):"",dep:V("dep"),benef:V("benef"),dis:$("dOn").checked?DISC.map(V):null};
   const mes=$("comp").value,pv=prev&&r.tipo!=="recibo";
   return {comp:mes+({recibo:" · recibo férias",acerto:" · com férias"}[r.tipo]||"")+(pv?" · prévia":""),mes,previa:pv,tipo:r.tipo,dsr:r.dsr,tur:r.tur,prov:r.prov,vinss:r.vinss,vneos:r.vneos,virrf:r.virrf,liq:r.liq,real:"",inp};}
 // recalcula um valor já salvo, com as horas que ele tinha, e deixa a tela como estava
