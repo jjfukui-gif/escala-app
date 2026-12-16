@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora de Holerite</title>
-<meta name="claude:search" content="Calculadora de salário líquido CLT, também chamada de simulador de holerite ou contracheque. A pessoa informa salário, escala, horas extras, adicional noturno e sobreaviso e vê INSS, IRRF, previdência e líquido em um demonstrativo no formato de holerite. Uma aba separada calcula férias, com médias e gratificação, e há retroativo de dissídio. Tem perfis, histórico mensal para conferência e tema claro ou escuro.">
+<meta name="claude:search" content="Calculadora de salário líquido CLT, também chamada de simulador de holerite ou contracheque. A pessoa informa salário, escala, horas extras, adicional noturno e sobreaviso e vê INSS, IRRF, previdência e líquido em um demonstrativo no formato de holerite. Também calcula o retroativo de dissídio. Tem perfis, histórico mensal para conferência e tema claro ou escuro.">
 <style>
 :root{
   --bg:#f4f6fb;--card:#fff;--ink:#1a2233;--muted:#6a7489;--line:#e2e7f0;
@@ -43,7 +43,14 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .res{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .res:last-child{border:0}.res .v{font-variant-numeric:tabular-nums;font-weight:600}
 .liq{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:12px;padding:14px 16px;margin-top:10px;display:flex;justify-content:space-between;align-items:center}
-.liq b{font-size:24px;font-variant-numeric:tabular-nums}
+.liq{gap:2px 8px;flex-wrap:wrap}#liqMes{flex:1 0 100%;font-size:12.5px}.liq>span{flex:1 1 0;min-width:0}
+.liq b{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.liq button{flex:none;width:44px;height:44px;margin:-8px -10px -8px -4px;border:0;background:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.liq button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+@media(max-width:360px){.liq b{font-size:20px}}
+/* valores escondidos pelo olho */
+#histOculto{display:none}.oculto #histOculto{display:block}.oculto #histDados,.oculto #rjFeito{display:none}
+#anoMsg{margin:6px 0}
 .hol{border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:12px}
 .hol-tit{text-align:center;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:10px 8px 2px;font-size:12.5px}
 .hol-sim{text-align:center;color:var(--muted);font-size:11px;padding-bottom:8px;border-bottom:1px solid var(--line)}
@@ -84,12 +91,55 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
 /* no iPhone, campo com letra menor que 16px dá zoom na tela ao tocar */
 @media(pointer:coarse){input,select,textarea,td input{font-size:16px}}
 /* barra do app de escala: só aparece quando a calculadora é aberta por ele */
-.barra{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.barra a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px 6px;font-size:11.5px;font-weight:700;color:var(--muted);text-decoration:none}
-.barra a span{font-size:20px;line-height:1.1}
-.barra a[aria-current]{color:var(--brand2);box-shadow:inset 0 2px 0 var(--brand2)}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;background:var(--card);border-top:1px solid var(--line);padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
+.barra a{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14.5px;font-weight:700;color:var(--ink);text-decoration:none}
+.barra a span{font-size:19px;line-height:1}
+.barra a:active{opacity:.7}
+.barra a[aria-current]{background:#1f5fa8;border-color:#1f5fa8;color:#fff}
 .barra.hide{display:none}
 .com-barra .wrap{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+/* seções que abrem e fecham */
+summary.sec{display:flex;align-items:center;gap:8px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);list-style:none;min-height:24px}
+summary.sec::-webkit-details-marker{display:none}
+summary.sec::after{content:"";width:8px;height:8px;margin:0 4px 4px auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}
+details[open]>summary.sec::after{transform:rotate(225deg);margin-bottom:-4px}
+details[open]>summary.sec{margin-bottom:10px}
+details.card{margin-top:0}
+.resumo{text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+details[open]>summary .resumo{display:none}
+.com-barra #pvBox{display:none}
+.linkb{background:none;border:0;padding:8px 0;font:inherit;font-size:12.5px;font-weight:700;color:var(--brand2);cursor:pointer}
+.pvlin{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}.pvlin.hide{display:none}
+#valores{display:none}
+#valores .res{border-bottom-style:solid;padding:5px 0;font-size:14px;gap:10px}
+#valores .res small{color:var(--muted);margin-left:6px}
+#valores .tot{font-weight:800;border-bottom:0;padding:6px 0 10px}
+#valores .des .v{color:var(--bad)}
+.centro{text-align:center}
+.pe{display:none}
+/* celular: resultado primeiro, horas em duas colunas, resto recolhido */
+@media(max-width:820px){
+  .wrap{padding:12px}
+  header{flex-wrap:nowrap;margin-bottom:10px}header .sub{display:none}h1{font-size:18px}
+  #theme{padding:6px 12px}
+  .proftabs{margin-bottom:10px}.proftabs.um{display:none}
+  .grid{display:flex;flex-direction:column;gap:0}.grid>div{display:contents}
+  .card{padding:13px 14px;margin-bottom:10px;min-width:0}
+  #resCard{order:1;display:flex;flex-direction:column}#horasCard{order:2}#disCard{order:3}#perfCard{order:4}#rjCard{order:5}#legalCard{order:6}
+  #ferCard{order:0}
+  .sem-salario #perfCard{order:0}
+  #resCard h2{display:none}
+  #resCard .liq{order:-1;margin:0 0 8px}
+  #resCard .aviso{padding:9px 11px;margin-bottom:8px;font-size:12.5px}
+  #resCard .btnrow{margin-top:8px}
+  #valores{display:block}
+  #horasGrade{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
+  #horasGrade .row{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:3px;margin:0}
+  #horasGrade .row label{font-size:12.5px;line-height:1.25}
+  #horasGrade input{width:100%}
+  #horasGrade .hint{align-self:end;margin:0!important;line-height:1.3}
+  .pe{display:block;text-align:center;margin:4px 0 8px}
+}
 </style>
 </head>
 <body>
@@ -107,13 +157,12 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
   <div class="aviso hide" id="rjAviso" role="status"><div id="rjAvisoTx"></div>
     <div class="btnrow"><button class="btn p sm" id="rjIr">Fazer a conta</button><button class="btn s sm" id="rjJa">Já atualizei</button><button class="btn s sm" id="rjDepois">Lembrar no mês que vem</button></div></div>
 
-  <nav class="abas" aria-label="Tipo de cálculo"><button id="abaMensal">Cálculo mensal</button><button id="abaFerias">Férias</button></nav>
+  <nav class="abas" id="abas" aria-label="Tipo de cálculo"><button id="abaMensal">Cálculo mensal</button><button id="abaFerias">Férias</button></nav>
 
   <div class="grid">
     <div>
-      <div class="card">
-        <h2>Perfil <button class="btn s sm" id="renProf">renomear</button></h2>
-        <div class="row hide" id="renRow"><input id="renInput" type="text" style="flex:1;text-align:left;width:auto"><button class="btn p sm" id="renOk">OK</button></div>
+      <details class="card" id="perfCard" open>
+        <summary class="sec">Perfil <span class="resumo" id="perfRes"></span></summary>
         <div class="row"><label>Salário bruto (R$)</label><input id="salario" type="number" step="0.01"></div>
         <div class="row"><label>Escala</label>
           <select id="escala"><option>6x4</option><option>6x3</option><option>5x1</option><option>4x2</option><option>12x36</option><option>Comercial</option><option>Outra</option></select></div>
@@ -127,11 +176,12 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
         <div class="row hide" id="reembRow"><label>Valor do reembolso (R$)</label><input id="reemb" type="number" step="0.01"></div>
         <div class="row"><label>Benefícios fixos (aux+cesta+saúde)</label><input id="benef" type="number" step="0.01"></div>
         <div class="hint">A escala já ajusta a base de horas e o adicional de turno (dá pra alterar). O reembolso fica aplicado todos os meses até você mudar/desligar (renovação semestral).</div>
-      </div>
+        <div class="row hide" id="renRow"><input id="renInput" type="text" style="flex:1;text-align:left;width:auto"><button class="btn p sm" id="renOk">OK</button></div>
+        <div class="btnrow"><button class="btn s sm" id="renProf">Renomear perfil</button><button class="btn s sm" id="novoProf">Criar outro perfil</button></div>
+      </details>
 
       <div class="card" id="rjCard">
-        <h2>Reajuste anual (junho)</h2>
-        <details id="rjBox"><summary>Calcular o novo salário</summary>
+        <details id="rjBox" style="margin:0"><summary class="sec">Reajuste anual (junho)</summary>
         <div class="row"><label for="rjPct">Reajuste do acordo (%)</label><input id="rjPct" type="number" step="0.01" min="0"></div>
         <div class="hint" id="rjPrev"></div>
         <div class="btnrow"><button class="btn p sm" id="rjOk">Aplicar reajuste</button></div>
@@ -165,9 +215,9 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
         <div class="row"><label for="fTur">Adicional de turno (total R$)</label><input id="fTur" type="number" step="0.01"></div>
         </div>
 
-      <div class="card">
+      <div class="card" id="horasCard">
         <h2 id="horasTit">Horas do mês</h2>
-        <div class="row"><label>Competência (mês do pagamento)</label><select id="comp" style="width:165px"></select></div>
+        <div class="row"><label for="comp">Mês do pagamento</label><select id="comp" style="width:165px"></select></div>
         <div id="horasBox">
         <details id="pvBox"><summary>Importar prévia da escala</summary>
         <div class="hint"><label for="pvTx">Cole aqui o texto copiado do app de escala. Ele substitui as horas abaixo.</label></div>
@@ -175,16 +225,18 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
         <div class="btnrow"><button class="btn p sm" id="pvOk">Importar</button></div>
         </details>
         <div class="hint" id="pvMsg" role="status"></div>
-        <div class="row"><label>Hora extra 100% (horas)</label><input id="he100" type="number" step="0.01" value="0"></div>
-        <div class="row"><label for="he50">Hora extra 50% feita no mês (horas)</label><input id="he50" type="number" step="0.01" value="0"></div>
-        <div class="row"><label for="hcomp">Horas compensadas no mês</label><input id="hcomp" type="number" step="0.01" min="0" value="0"></div>
+        <div id="horasGrade">
+        <div class="row"><label for="he100">Hora extra 100%</label><input id="he100" type="number" step="0.01" value="0"></div>
+        <div class="row"><label for="he50">Hora extra 50% feita</label><input id="he50" type="number" step="0.01" value="0"></div>
+        <div class="row"><label for="noturno">Adicional noturno</label><input id="noturno" type="number" step="0.01" value="0"></div>
+        <div class="row"><label for="sob">Sobreaviso</label><input id="sob" type="number" step="0.01" value="0"></div>
+        <div class="row"><label for="hcomp">Horas compensadas</label><input id="hcomp" type="number" step="0.01" min="0" value="0"></div>
         <div class="hint" id="compMsg" style="margin-bottom:8px"></div>
-        <div class="row"><label>Adicional noturno (horas)</label><input id="noturno" type="number" step="0.01" value="0"></div>
-        <div class="row"><label>Sobreaviso (horas)</label><input id="sob" type="number" step="0.01" value="0"></div>
-        <div class="row"><label>DSR — repousos (dom+fer)</label><input id="rep" type="number" step="1" value="5"></div>
-        <div class="row"><label>DSR — dias úteis</label><input id="ute" type="number" step="1" value="26"></div>
-        <div class="hint">O app guarda as horas de cada mês neste aparelho. As horas de um mês costumam ser pagas no mês seguinte: use os repousos e dias úteis do mês em que elas foram feitas. Minutos viram decimal: 23:20 = 23 + 20/60 = 23,33.</div>
-        <div class="row"><label for="dOn">Tem retroativo de dissídio neste mês?</label><input id="dOn" type="checkbox"></div>
+        <div class="row"><label for="rep">DSR: domingos e feriados</label><input id="rep" type="number" step="1" value="5"></div>
+        <div class="row"><label for="ute">DSR: dias úteis</label><input id="ute" type="number" step="1" value="26"></div>
+        </div>
+        <details style="margin-top:10px"><summary>Como preencher</summary><div class="hint">Copie os totais do espelho de ponto. O app guarda as horas de cada mês neste aparelho. As horas de um mês costumam ser pagas no mês seguinte: use os repousos e dias úteis do mês em que elas foram feitas. Minutos viram decimal: 23:20 = 23 + 20/60 = 23,33.</div></details>
+        <div class="row"><label for="dOn">Tem retroativo de dissídio?</label><input id="dOn" type="checkbox"></div>
         </div>
       </div>
 
@@ -204,17 +256,17 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
     <div>
       <div class="card" id="resCard">
         <h2>Resultado do mês</h2>
-        <div class="aviso hide" id="pvGuarda">Você já digitou as horas deste mês, então a prévia da escala não foi usada.
+        <div class="aviso hide" id="pvGuarda">Você já digitou as horas deste mês, e elas foram mantidas.
           <div class="btnrow"><button class="btn s sm" id="pvTroca">Trocar pela prévia da escala</button></div></div>
-        <div class="aviso hide" id="pvAviso"><b>Prévia pela escala.</b> O valor real muda com os ajustes do ponto.
-          <div class="btnrow"><button class="btn s sm" id="pvFim">Já usei os valores do espelho</button></div></div>
-        <div class="aviso hide" id="anoMsg" role="status"></div>
-        <div id="out"></div>
-        <div class="liq"><span>Salário líquido</span><b id="liq">R$ 0,00</b></div>
-        <div class="btnrow"><button class="btn p" id="save">Salvar este mês no histórico</button></div>
+        <div class="pvlin hide" id="pvAviso"><span>Prévia da escala</span><button class="linkb" id="pvFim">Já conferi no espelho</button></div>
+        <div id="valores"></div>
+        <details id="outBox" open><summary>Ver no formato do holerite</summary><div id="out" style="margin-top:8px"></div></details>
+        <div class="liq"><span>Salário líquido</span><b id="liq">R$ 0,00</b><button type="button" id="olho"></button><small id="liqMes"></small></div>
+        <div class="hint hide" id="anoMsg" role="status"></div>
+        <div class="btnrow"><button class="btn p" id="save">Salvar no histórico</button></div>
       </div>
-      <div class="card legal">
-        <h2>Parâmetros legais <span class="chip" id="anoChip"></span></h2>
+      <details class="card legal hide" id="legalCard" open>
+        <summary class="sec">Tabelas e previdência <span class="chip" id="anoChip"></span></summary>
         <div id="legalBox"></div>
         <div class="hint">Estes valores valem para todos e são atualizados por mim quando a lei muda — reflete automático no link de todo mundo.</div>
         <h2 style="margin-top:16px">Previdência privada (NEOS)</h2>
@@ -223,12 +275,14 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
         <div class="row"><label for="nA2">Acima do limite (%)</label><input id="nA2" type="number" step="0.01" min="0"></div>
         <div class="hint" id="nMsg"></div>
         <div class="btnrow"><button class="btn s sm hide" id="nPad">Voltar ao padrão</button></div>
-      </div>
+      </details>
     </div>
   </div>
 
-  <div class="card">
-    <h2>Histórico — <span id="histName"></span></h2>
+  <details class="card" id="histCard" open>
+    <summary class="sec">Histórico: <span id="histName"></span></summary>
+    <div class="hint" id="histOculto">Valores escondidos. Toque no olho, ao lado do salário líquido, para mostrar.</div>
+    <div id="histDados">
     <div style="overflow:auto">
     <table id="hist"><thead><tr>
       <th>Competência</th><th>Bruto</th><th>INSS</th><th>NEOS</th><th>IRRF</th>
@@ -240,7 +294,10 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
     </div>
     <textarea id="csvBox" class="hide" readonly></textarea>
     <div class="hint" id="confHint">Preencha "Líquido real" com o valor do holerite pra ver a diferença. Diferença até R$ 100 é normal (fica verde). Acima disso fica vermelha com ⚠ e aparece o botão <b>Reportar</b>, que copia um resumo pra você enviar pra análise.</div>
-  </div>
+    </div>
+  </details>
+  <div class="centro"><button class="linkb" id="verLegal" aria-expanded="false" aria-controls="legalCard">Ajustes da previdência e tabelas</button></div>
+  <div class="hint pe">Seus dados ficam só neste aparelho.</div>
 </div>
 
 <nav class="barra hide" id="barra" aria-label="Telas do app"><a id="volta"><span aria-hidden="true">📅</span>Escala</a><a href="#" id="barraHol" aria-current="page"><span aria-hidden="true">💰</span>Holerite</a></nav>
@@ -312,7 +369,7 @@ function renderReaj(){const c=cur(),j=c.reaj||{},a=anoReaj(),pct=parseFloat($("r
   $("rjAvisoTx").textContent=`Reajuste de junho/${a}: quando ele aparecer no holerite de ${c.nome}, atualize o salário.`+(LEGAL.reajustes[a]?` Índice informado: ${LEGAL.reajustes[a].toLocaleString("pt-BR")}%.`:" O índice combinado é o IPCA de 12 meses, de junho a maio.");
   $("rjOk").disabled=!(pct>0&&pct<=50&&c.salario>0);
   $("rjPrev").textContent=$("rjOk").disabled?(c.salario>0?"Digite o percentual para ver a conta.":"Preencha antes o salário no perfil."):
-    `Salário: ${BRL(c.salario)} → ${BRL(cent(c.salario*(1+pct/100)))}. Parte fixa da gratificação de férias: ${BRL(fx)} → ${BRL(cent(fx*(1+pct/100)))}.`;
+    `Salário: ${BRL(c.salario)} → ${BRL(cent(c.salario*(1+pct/100)))}.`+(FERIAS?` Parte fixa da gratificação de férias: ${BRL(fx)} → ${BRL(cent(fx*(1+pct/100)))}.`:"");
   const ok=j.ant&&c.salario===j.sal;
   $("rjFeito").textContent=ok?`Reajuste de ${j.pct.toLocaleString("pt-BR")}% aplicado. Antes: ${BRL(j.ant.salario)}.`:"";
   $("rjDesfBox").classList.toggle("hide",!ok);
@@ -366,7 +423,7 @@ function importarPrevia(tx,auto){
   const d=diasDsr(o.ano,o.mes);
   Object.entries({he100:o.he100,he50:o.he50,hcomp:0,noturno:o.noturno,sob:o.sobreaviso,rep:d.rep,ute:d.ute,comp:pg}).forEach(([id,v])=>$(id).value=v);
   previa=true;pvEspera="";$("pvGuarda").classList.add("hide");$("pvTx").value="";$("pvBox").open=false;
-  $("pvMsg").textContent=`Prévia de ${MESES[o.mes-1]}/${o.ano} importada. Essas horas são pagas em ${pg}. Dias do DSR calculados pelo calendário: confira os feriados da sua cidade.`;
+  $("pvMsg").textContent=`Horas de ${MESES[o.mes-1]}/${o.ano}, pela escala. No DSR, confira os feriados da sua cidade.`;
   calc();guardarHoras({mexido:false,texto:String(tx).trim()});anotarLiquido();return true;
 }
 // link do app de escala: ...calculadora-holerite.html#previa=<texto>&volta=<endereço da escala>, ambos codificados
@@ -377,8 +434,8 @@ function previaDoLink(){
   if(!q.previa&&!q.volta)return;
   try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
   if(q.previa){aba="mensal";
-    // com o salário preenchido, abre direto no resultado
-    if(importarPrevia(q.previa,true)&&cur().salario>0)setTimeout(()=>$("resCard").scrollIntoView(),50);}
+    // no computador, com o salário preenchido, abre direto no resultado; no celular ele já é o primeiro
+    if(importarPrevia(q.previa,true)&&cur().salario>0&&!CEL.matches)setTimeout(()=>$("resCard").scrollIntoView(),50);}
 }
 // só aceita voltar para página do mesmo site
 function mostrarVolta(v){
@@ -399,20 +456,27 @@ function hist(){return load("calc_hist_"+curId,[]);}
 function setHist(h){save("calc_hist_"+curId,h);}
 
 function buildTabs(){
-  const t=$("profTabs");t.innerHTML="";
+  const t=$("profTabs");t.innerHTML="";t.classList.toggle("um",profiles().length<2);
   profiles().forEach(p=>{const b=document.createElement("button");
     b.className="ptab"+(p.id===curId?" on":"");b.textContent=p.nome;
-    b.onclick=()=>{curId=p.id;save("calc_cur",curId);refresh();};t.appendChild(b);});
+    b.onclick=()=>{curId=p.id;save("calc_cur",curId);refresh();organizar();};t.appendChild(b);});
   const add=document.createElement("button");add.className="ptab add";add.textContent="+ perfil";
-  add.onclick=()=>{const p=profiles();const np=newProfile("Perfil "+(p.length+1));p.push(np);saveProfiles(p);curId=np.id;save("calc_cur",curId);refresh();$("renProf").click();};
-  t.appendChild(add);
+  add.onclick=()=>{const p=profiles();const np=newProfile("Perfil "+(p.length+1));p.push(np);saveProfiles(p);curId=np.id;save("calc_cur",curId);refresh();organizar();$("renProf").click();};
+  $("novoProf").onclick=add.onclick;t.appendChild(add);
   if(profiles().length>1){const del=document.createElement("button");del.className="ptab";del.textContent="🗑";del.title="apagar perfil atual";let armed=false;
-    del.onclick=()=>{if(!armed){armed=true;del.textContent="apagar?";setTimeout(()=>{armed=false;del.textContent="🗑";},2500);return;}let p=profiles().filter(x=>x.id!==curId);saveProfiles(p);try{localStorage.removeItem("calc_hist_"+curId);localStorage.removeItem(chaveHoras());}catch(e){}curId=p[0].id;save("calc_cur",curId);refresh();};
+    del.onclick=()=>{if(!armed){armed=true;del.textContent="apagar?";setTimeout(()=>{armed=false;del.textContent="🗑";},2500);return;}let p=profiles().filter(x=>x.id!==curId);saveProfiles(p);try{localStorage.removeItem("calc_hist_"+curId);localStorage.removeItem(chaveHoras());}catch(e){}curId=p[0].id;save("calc_cur",curId);refresh();organizar();};
     t.appendChild(del);}
 }
 
 const CAMPOS={fDias:"dias",fFixo:"fixo",fProv:"prov",fH100:"h100",fH50:"h50",fNot:"not",fSob:"sob",fDsr:"dsr",fTur:"tur"};
 let aba="mensal";
+// férias ainda não liberadas: troque para true para a aba voltar
+const FERIAS=false;
+// celular: deixa aberto só o que se usa todo mês. Roda ao abrir e ao trocar de perfil, nunca durante a digitação
+const CEL=matchMedia("(max-width:820px)");
+function organizar(){const vazio=!(cur().salario>0);document.body.classList.toggle("sem-salario",vazio);
+  ["outBox","histCard"].forEach(id=>$(id).open=!CEL.matches);$("perfCard").open=!CEL.matches||vazio;}
+CEL.addEventListener("change",organizar);
 const tipoAtual=()=>aba==="ferias"?$("tipo").value:"normal";
 function fillConfig(){const c=cur();
   $("histName").textContent=c.nome;
@@ -436,7 +500,7 @@ function readConfig(){updateCur(c=>{
   const tipo=tipoAtual();
   renderReaj();$("pvAviso").classList.toggle("hide",!previa||tipo==="recibo");
   const anoC=+($("comp").value||"").split("/")[1]||LEGAL.ano;$("anoMsg").classList.toggle("hide",anoC<=LEGAL.ano);
-  $("anoMsg").textContent=`As tabelas de INSS e IRRF do app ainda são de ${LEGAL.ano}. O resultado de ${anoC} é aproximado até elas serem atualizadas.`;
+  $("anoMsg").textContent=`Valor aproximado: tabelas de INSS e IRRF ainda de ${LEGAL.ano}.`;
   $("horasTit").textContent=tipo==="recibo"?"Mês do pagamento":"Horas do mês";
   [["abaMensal","mensal"],["abaFerias","ferias"]].forEach(([id,a])=>a===aba?$(id).setAttribute("aria-current","page"):$(id).removeAttribute("aria-current"));
   $("horasBox").classList.toggle("hide",tipo==="recibo");$("ferCard").classList.toggle("hide",tipo==="normal");
@@ -480,15 +544,18 @@ function calc(){
     totDesc=vinss+vneos+virrf+benef+falta+(acerto?R.pago:0);
   }
   const liq=prov-totDesc;
-  $("compMsg").textContent=!hcomp?"Copie do espelho de ponto. A compensação abate só as horas de 50%.":
-    hdev?`Faltaram ${hdev.toFixed(2).replace(".",",")} h: estimativa de desconto de ${BRL(falta)} no salário.`:
+  $("compMsg").textContent=!hcomp?"A compensação abate só as horas de 50%.":
+    hdev?`Faltaram ${hdev.toFixed(2).replace(".",",")} h: estimativa de desconto de ${verLiq?BRL(falta):"R$ ••••"} no salário.`:
     `Serão pagas ${h50pg.toFixed(2).replace(".",",")} h a 50%. O DSR conta todas as horas feitas.`;
   const N=v=>(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+  // M: dinheiro na tela, que o olho esconde; N: quantidades
+  const M=v=>verLiq?N(v):"••••";
   const esc=t=>String(t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
   const aliq=(tab,b)=>N((tab.find(f=>b<=f[0])||tab[tab.length-1])[1]*100);
   // linhas na ordem do holerite: quantidade | descrição | provento | desconto
-  const V=(q,l,v)=>v?`<tr><td>${q}</td><td>${l}</td><td>${N(v)}</td><td></td></tr>`:"";
-  const D=(q,l,v)=>v?`<tr><td>${q}</td><td>${l}</td><td></td><td class="d">${N(v)}</td></tr>`:"";
+  const ganhos=[],descs=[];
+  const V=(q,l,v)=>v?ganhos.push([q,l,v])&&`<tr><td>${q}</td><td>${l}</td><td>${M(v)}</td><td></td></tr>`:"";
+  const D=(q,l,v)=>v?descs.push([q,l,v])&&`<tr><td>${q}</td><td>${l}</td><td></td><td class="d">${M(v)}</td></tr>`:"";
   const ferias=R?V(N(f.dias),"Férias",R.fer)+V("","Média de horas extras",acerto?R.heMes:R.he)+V("","Média de adicional noturno",acerto?R.notMes:R.not)+
     V("","Média de sobreaviso",R.sob)+V("","Média de DSR",R.dsr)+V("","Média de turno",R.tur)+V("",f.grat==="terco"?"1/3 de férias":"Gratificação de férias",R.grat)+V(N(f.dias/2),"Abono pecuniário (dias vendidos)",R.ab)+V("","1/3 sobre o abono",R.abT):"";
   const linhas=soRecibo?ferias+D(aliq(LEGAL.irrf,baseIR),"Imposto de renda (férias)",virrf)+D("","Provisão de INSS",vinss)+
@@ -503,14 +570,18 @@ function calc(){
   const F=(l,v,k)=>`<div${k?` class="${k}"`:""}><small>${l}</small><span>${v}</span></div>`;
   $("out").innerHTML=`<div class="hol"><div class="hol-tit">${soRecibo?"Recibo de férias":"Demonstrativo de pagamento"}</div>`+
     `<div class="hol-sim">Simulação, sem valor de comprovante</div>`+
-    `<div class="hol-faixa">${F("Colaborador",esc(c.nome),"wide")}${F("Escala",esc(c.escala||"-"))}${F("Remuneração",N(c.salario+(soRecibo?0:turnoCheio)))}</div>`+
-    `<div class="hol-faixa">${F("Horas mensais",N(+c.base))}${F("Mês de referência",esc($("comp").value||"-"),"wide")}${F("Salário",N(c.salario))}</div>`+
-    `<div class="hol-faixa hol-bases">${F("Base INSS",N(baseInss))}${F("Base IR",N(baseIR))}${F("Base FGTS",N(soRecibo?0:baseInss))}${F("FGTS depositado",N(soRecibo?0:baseInss*0.08))}</div>`+
+    `<div class="hol-faixa">${F("Colaborador",esc(c.nome),"wide")}${F("Escala",esc(c.escala||"-"))}${F("Remuneração",M(c.salario+(soRecibo?0:turnoCheio)))}</div>`+
+    `<div class="hol-faixa">${F("Horas mensais",N(+c.base))}${F("Mês de referência",esc($("comp").value||"-"),"wide")}${F("Salário",M(c.salario))}</div>`+
+    `<div class="hol-faixa hol-bases">${F("Base INSS",M(baseInss))}${F("Base IR",M(baseIR))}${F("Base FGTS",M(soRecibo?0:baseInss))}${F("FGTS depositado",M(soRecibo?0:baseInss*0.08))}</div>`+
     `<table><thead><tr><th>Qtde.</th><th>Descrição</th><th>Proventos</th><th>Descontos</th></tr></thead>`+
     `<tbody>${linhas||'<tr><td></td><td class="muted">Preencha o salário e as horas</td><td></td><td></td></tr>'}</tbody>`+
-    `<tfoot><tr><td></td><td>TOTAIS</td><td>${N(prov)}</td><td>${N(totDesc)}</td></tr></tfoot></table></div>`+
-    `<div class="hint">Hora base ${BRL(hora)} · HE100 ${BRL(hora*2)}/h · noturno ${BRL(hora*0.2*LEGAL.notFator)}/h · fator DSR ${rep}/${ute}</div>`;
-  $("liq").textContent=BRL(liq);
+    `<tfoot><tr><td></td><td>TOTAIS</td><td>${M(prov)}</td><td>${M(totDesc)}</td></tr></tfoot></table></div>`+
+    (verLiq?`<div class="hint">Hora base ${BRL(hora)} · HE100 ${BRL(hora*2)}/h · noturno ${BRL(hora*0.2*LEGAL.notFator)}/h · fator DSR ${rep}/${ute}</div>`:"");
+  // lista do celular: os mesmos valores do holerite, um por linha
+  const L=([q,l,v],k)=>`<div class="res ${k}"><span>${l}${/^Hora|^Adicional noturno/.test(l)?`<small>${q} h</small>`:""}</span><span class="v">${M(v)}</span></div>`;
+  $("valores").innerHTML=ganhos.length?ganhos.map(x=>L(x,"")).join("")+`<div class="res tot"><span>Total de ganhos</span><span class="v">${M(prov)}</span></div>`+
+    descs.map(x=>L(x,"des")).join("")+`<div class="res tot des"><span>Total de descontos</span><span class="v">${M(totDesc)}</span></div>`:'<div class="hint">Preencha o salário para ver os valores.</div>';
+  $("liq").textContent=verLiq?BRL(liq):"R$ ••••";{const w=mesTrab($("comp").value);$("liqMes").textContent=w?`Pago em ${$("comp").value.toLowerCase()}`+(soRecibo?"":` · horas de ${MESES[w.mes-1].toLowerCase()}`):"";}$("perfRes").textContent=c.salario>0?(verLiq?BRL(c.salario)+" · ":"")+(c.escala||""):"preencha o salário";
   return {prov,vinss,vneos,virrf,liq,tipo,dsr:dsrHE+dsrNot,tur:turno};
 }
 
@@ -567,7 +638,16 @@ function mudarNeos(){const t=parseFloat($("nTeto").value),a=parseFloat($("nA1").
   else save("calc_neos",{...n,pad:JSON.stringify(NEOS_PAD)});
   usarNeos();msgNeos();calc();}
 
-function refresh(){buildTabs();fillConfig();carregarHoras();calc();renderHist();anotarLiquido();}
+// ===== mostrar e esconder valores: mesma chave do app de escala ("1" = mostrar) =====
+const CH_OLHO="escala-ver-liquido";
+let verLiq=false;
+function lerOlho(){try{verLiq=localStorage.getItem(CH_OLHO)==="1";}catch(e){}pintarOlho();}
+function pintarOlho(){document.body.classList.toggle("oculto",!verLiq);$("olho").setAttribute("aria-label",verLiq?"Esconder os valores":"Mostrar os valores");
+  $("olho").innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${verLiq?"":'<path d="M4 4l16 16"/>'}</svg>`;}
+$("olho").onclick=()=>{verLiq=!verLiq;try{localStorage.setItem(CH_OLHO,verLiq?"1":"0");}catch(e){}pintarOlho();calc();};
+addEventListener("pageshow",e=>{if(e.persisted){lerOlho();calc();}});
+
+function refresh(){$("renRow").classList.add("hide");buildTabs();fillConfig();carregarHoras();calc();renderHist();anotarLiquido();}
 
 // eventos
 ["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","rep","ute","comp","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
@@ -585,6 +665,7 @@ addEventListener("hashchange",previaDoLink);
 document.querySelectorAll("input[type=number]").forEach(i=>i.inputMode="decimal");
 ["nTeto","nA1","nA2"].forEach(k=>$(k).addEventListener("input",mudarNeos));
 $("nPad").onclick=()=>{save("calc_neos",null);usarNeos();renderLegal();calc();};
+$("verLegal").onclick=()=>{const ab=$("legalCard").classList.toggle("hide");$("verLegal").setAttribute("aria-expanded",String(!ab));if(!ab){$("legalCard").open=true;$("legalCard").scrollIntoView({block:"center"});}};
 $("rjPct").addEventListener("input",renderReaj);
 $("rjIr").onclick=()=>{$("rjBox").open=true;if(!$("rjPct").value&&LEGAL.reajustes[anoReaj()])$("rjPct").value=LEGAL.reajustes[anoReaj()];renderReaj();$("rjCard").scrollIntoView({block:"center"});$("rjPct").focus({preventScroll:true});};
 $("rjJa").onclick=()=>{updateCur(c=>c.reaj={ano:anoReaj()});renderReaj();};
@@ -598,7 +679,7 @@ $("fAbono").addEventListener("change",()=>{if($("fAbono").checked&&+$("fDias").v
 $("abaMensal").onclick=()=>{aba="mensal";calc();};
 $("abaFerias").onclick=()=>{aba="ferias";calc();};
 $("escala").addEventListener("change",()=>{const e=ESCALAS[$("escala").value];if(e){$("base").value=e.base;$("turnoOn").checked=e.turno;}calc();});
-$("renProf").onclick=()=>{$("renInput").value=cur().nome;$("renRow").classList.remove("hide");$("renInput").focus();$("renInput").select();};
+$("renProf").onclick=()=>{$("perfCard").open=true;$("renInput").value=cur().nome;$("renRow").classList.remove("hide");$("renInput").focus();$("renInput").select();};
 $("renOk").onclick=()=>{const v=$("renInput").value.trim();if(v){updateCur(c=>c.nome=v);}$("renRow").classList.add("hide");refresh();};
 $("renInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("renOk").click();}});
 $("save").onclick=()=>{const r=calc();const h=hist();
@@ -635,7 +716,7 @@ function populateMonths(){
   sel.value=meses[now.getMonth()]+"/"+y;
   $("fIni").innerHTML=sel.innerHTML;$("fIni").value="Abril/"+Math.max(2026,y-1);
 }
-populateMonths();renderLegal();refresh();previaDoLink();
+populateMonths();renderLegal();lerOlho();refresh();$("abas").classList.toggle("hide",!FERIAS);organizar();previaDoLink();
 </script>
 </body>
 </html>

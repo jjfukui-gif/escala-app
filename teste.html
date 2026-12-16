@@ -26,9 +26,12 @@
     @media(max-width:389px){.month-label{font-size:14px;gap:3px}.nav-btn{padding:4px 5px}.icon-btn,.share-btn{font-size:19px;padding:4px 2px}}
 
     /* ── Tabs ── */
-    .tabs{display:flex;background:#fff;border-bottom:1px solid #e5e5ea}
-    .tab{flex:1 1 auto;white-space:nowrap;padding:10px 2px;text-align:center;font-size:12px;font-weight:600;color:#8e8e93;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
-    .tab.active{color:#007aff;border-bottom-color:#007aff}
+    /* Abas como botões separados: desenho em cima, nome embaixo */
+    .tabs{display:flex;gap:8px;background:#fff;border-bottom:1px solid #e5e5ea;padding:8px 10px}
+    .tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:5px 2px;font:inherit;font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;color:#3a3a3c;background:#f2f2f7;border:1px solid #d1d1d6;border-radius:12px;cursor:pointer;transition:background .2s,color .2s}
+    .tab span{font-size:17px;line-height:1.1}
+    .tab:active{transform:scale(.96)}
+    .tab.active{color:#fff;background:#007aff;border-color:#007aff}
 
     /* ── Legend ── */
     .legend{background:#fff;padding:6px 12px;border-bottom:1px solid #e5e5ea;display:flex;gap:10px;flex-wrap:wrap}
@@ -294,17 +297,20 @@
     .agenda-dot{position:absolute;top:33px;left:6px;width:6px;height:6px;border-radius:50%;background:#007aff}
     @media(max-width:389px){.hol-tag{font-size:7px;padding:2px 3px}.onc-tag{font-size:8px}.day-cell.conv .onc-tag{font-size:7.5px}}
     /* Barra Escala | Holerite e líquido previsto */
-    .barra{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#fff;border-top:1px solid #e5e5ea;padding-bottom:env(safe-area-inset-bottom)}
-    .barra a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px 6px;font-size:11.5px;font-weight:700;color:#6c6c70;text-decoration:none}
-    .barra a span{font-size:20px;line-height:1.1}
-    .barra a[aria-current]{color:#007aff;box-shadow:inset 0 2px 0 #007aff}
+    .barra{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;background:#fff;border-top:1px solid #d1d1d6;padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
+    .barra a{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border:1px solid #d1d1d6;border-radius:12px;background:#f2f2f7;font-size:14.5px;font-weight:700;color:#1c1c1e;text-decoration:none}
+    .barra a span{font-size:19px;line-height:1}
+    .barra a:active{opacity:.7}
+    .barra a[aria-current]{background:#0066d6;border-color:#0066d6;color:#fff}
     body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
     .fab{bottom:calc(76px + env(safe-area-inset-bottom))}
     .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
     .liq-prev{display:flex;align-items:center;border-bottom:1px solid #e5e5ea;background:#fff;padding:0 6px 0 0}
     .liq-prev button{border:0;background:none;font:inherit;font-size:14px;color:#1c1c1e;cursor:pointer;min-height:44px}
     .liq-abre{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px 0 16px}
-    .liq-abre b{color:#007aff;font-size:16px;font-variant-numeric:tabular-nums}
+    .liq-abre b{color:#007aff;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .liq-abre span{text-align:left}
+    .liq-mes{display:block;font-size:12px;color:#6c6c70}
     .liq-prev .liq-olho{width:44px;display:flex;align-items:center;justify-content:center;color:#6c6c70}
   </style>
 </head>
@@ -330,10 +336,10 @@
 
   <div class="test-bar" id="test-bar" style="display:none">VERSÃO DE TESTE: não usa nem altera seus dados reais</div>
   <div class="tabs">
-    <div class="tab active" onclick="showTab('calendar')">📅 Calendário</div>
-    <div class="tab" onclick="showTab('hours')">⏱️ Horas</div>
-    <div class="tab" onclick="showTab('vacation')">🏖️ Férias</div>
-    <div class="tab" onclick="showTab('agenda')">📋 Agenda</div>
+    <button class="tab active" onclick="showTab('calendar')"><span aria-hidden="true">📅</span>Calendário</button>
+    <button class="tab" onclick="showTab('hours')"><span aria-hidden="true">⏱️</span>Horas</button>
+    <button class="tab" onclick="showTab('vacation')"><span aria-hidden="true">🏖️</span>Férias</button>
+    <button class="tab" onclick="showTab('agenda')"><span aria-hidden="true">📋</span>Agenda</button>
   </div>
 
   <!-- Calendar tab -->
@@ -929,7 +935,10 @@ function isManual(ds){ return !!(S.overrides[ds]&&S.overrides[ds].type&&!S.overr
 //
 function showTab(tab) {
   const order=['calendar','hours','vacation','agenda'];
-  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',order[i]===tab));
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active',order[i]===tab);
+    el.setAttribute('aria-pressed',order[i]===tab);
+  });
   document.getElementById('tab-hours').style.display = tab==='hours'?'':'none';
   document.getElementById('tab-calendar').style.display = tab==='calendar'?'':'none';
   const vv=document.getElementById('tab-vacation');
@@ -1107,9 +1116,12 @@ function renderNet() {
   el.style.display=S.cycleStart?'flex':'none';
   let t={}; try { t=JSON.parse(localStorage.getItem('calc_liquido'))||{}; } catch(e) {}
   const x=t[p.mes], ok=x&&typeof x.liq==='number'&&(!x.previa||x.texto===previewText());
+  // as horas de um mês são pagas no mês seguinte
+  const [ano,mes]=p.mes.split('-').map(Number);
+  const paid=new Date(ano,mes,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ','/');
   const value=!ok?'Calcular ›':netShown?x.liq.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'R$ ••••';
   const eye=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${netShown?'':'<path d="M4 4l16 16"/>'}</svg>`;
-  el.innerHTML=`<button class="liq-abre" onclick="openPayslip()"><span>💰 Líquido ${ok&&!x.previa?'calculado':'previsto'}</span><b${ok&&!netShown?' aria-label="valor escondido"':''}>${value}</b></button>`
+  el.innerHTML=`<button class="liq-abre" onclick="openPayslip()"><span>💰 Líquido ${ok&&!x.previa?'calculado':'previsto'}<small class="liq-mes">pago em ${paid}</small></span><b${ok&&!netShown?' aria-label="valor escondido"':''}>${value}</b></button>`
     +(ok?`<button class="liq-olho" onclick="toggleNet()" aria-label="${netShown?'Esconder':'Mostrar'} o líquido">${eye}</button>`:'');
 }
 function renderPreview() {
@@ -2367,7 +2379,10 @@ function openFromHash() {
   renderCalendar();
 }
 openFromHash();
-addEventListener('pageshow',()=>renderNet());
+addEventListener('pageshow',()=>{
+  try { netShown=localStorage.getItem(NET_KEY)==='1'; } catch(e) {}
+  renderNet();
+});
 scheduleAllNotifications();
 
 if(!S.cycleStart) {
