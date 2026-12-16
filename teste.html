@@ -172,9 +172,6 @@
     .share-btn{background:none;border:none;font-size:22px;cursor:pointer;color:#007aff;padding:4px}
 
     /* ── FAB (Convocação button) ── */
-    .fab{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));right:20px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-    .fab-main{background:#8e24aa;color:#fff;border:none;border-radius:20px;padding:14px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(142,36,170,.45);display:flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .15s}
-    .fab-main:active{transform:scale(.94)}
 
     /* ── Vacation view ── */
     .vacation-view{padding:14px;display:none}
@@ -260,7 +257,6 @@
     .save-btn:active{background:#005ec4}
     .danger-btn{width:100%;background:#fff;color:#ff3b30;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:600;cursor:pointer;margin-top:8px}
     .info-box{background:#e8f4fd;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#1a5276;line-height:1.5}
-    .info-purple{background:#f3e5f5;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#4a148c;line-height:1.5}
 
     /* Vacation range */
     .range-row{display:flex;gap:8px;margin-bottom:14px}
@@ -270,13 +266,23 @@
     .vac-name-input{width:100%;background:#fff;border:none;border-radius:12px;padding:14px 16px;font-size:15px;outline:none;font-family:inherit;margin-bottom:14px}
 
     /* Convocação quick modal */
-    .conv-date-input{width:100%;background:#fff;border:none;border-radius:12px;padding:14px 16px;font-size:15px;outline:none;color:#007aff;cursor:pointer;margin-bottom:14px;display:block}
 
     .sub-item.blocked{cursor:default;background:#f2f2f7}
     .sub-item.blocked .sub-dot,.sub-item.blocked .sub-label,.sub-item.blocked .sub-time{opacity:.45}
     .option-item.blocked{cursor:default;background:#f2f2f7}
     .option-item.blocked .option-dot,.option-item.blocked .option-label,.option-item.blocked .option-sub{opacity:.45}
     .rest-warn{background:#fdecea;color:#b3261e;font-size:13px;line-height:1.5;padding:10px 16px;border-top:1px solid #f5c6c2}
+    .no-mark{color:#b3261e;font-size:18px;font-weight:700}
+    .option-item.blocked,.sub-item.blocked{cursor:pointer}
+    .rule-ask{background:#fdecea;border-left:4px solid #b3261e;padding:12px 14px;font-size:13px;line-height:1.45;color:#5f1711}
+    .rule-ask b{display:block;font-size:14px;margin-bottom:2px}
+    .rule-ask div{display:flex;gap:8px;margin-top:10px}
+    .rule-ask button{flex:1;min-height:44px;border-radius:10px;border:1px solid #b3261e;background:#fff;color:#b3261e;font:inherit;font-weight:700;cursor:pointer}
+    .rule-ask button:first-child{background:#f2f2f7;border-color:#d1d1d6;color:#1c1c1e}
+    .more-opts{margin-bottom:14px}
+    .more-opts summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600;color:#007aff;cursor:pointer}
+    .more-opts summary::after{content:'›';margin-left:6px;font-size:18px;transition:transform .2s}
+    .more-opts[open] summary::after{transform:rotate(90deg)}
     .sub-block{font-size:12px;color:#b3261e;margin-top:3px;line-height:1.35}
     .conv-warn{background:#fff3cd;color:#856404;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.5}
     .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1c1c1e;color:#fff;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:600;z-index:80;width:max-content;max-width:90vw;text-align:center}
@@ -302,9 +308,8 @@
     .barra a span{font-size:19px;line-height:1}
     .barra a:active{opacity:.7}
     .barra a[aria-current]{background:#0066d6;border-color:#0066d6;color:#fff}
-    body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
-    .fab{bottom:calc(76px + env(safe-area-inset-bottom))}
-    .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+    body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+    .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
     .liq-prev{display:flex;align-items:center;border-bottom:1px solid #e5e5ea;background:#fff;padding:0 6px 0 0}
     .liq-prev button{border:0;background:none;font:inherit;font-size:14px;color:#1c1c1e;cursor:pointer;min-height:44px}
     .liq-abre{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px 0 16px}
@@ -402,12 +407,6 @@
 </div>
 
 <!-- FAB: Convocação rápida -->
-<div class="fab" id="fab" style="display:none">
-  <button class="fab-main" onclick="openConvocacaoModal()">
-    📢 Lançar Convocação
-  </button>
-</div>
-
 <!-- ══════════════ DAY MODAL ══════════════ -->
 <div class="modal-overlay hidden" id="day-modal">
   <div class="modal">
@@ -420,19 +419,21 @@
       <button class="modal-close" onclick="closeModal('day-modal')">×</button>
     </div>
     <div class="modal-body">
-      <div class="section-label">Toque para alterar o dia</div>
+      <div class="section-label" id="day-kind"></div>
       <div class="option-list" id="shift-options"></div>
 
-      <!-- Turno de trabalho posto numa folga: convocação ou ajuste? -->
-      <div id="work-ask" style="display:none"></div>
-
-      <!-- Convocação sub-picker (shown when conv selected) -->
+      <!-- Convocação: só em dia de folga -->
       <div id="conv-sub-picker" style="display:none">
-        <div class="section-label">Período da convocação</div>
         <div class="sub-options" id="conv-sub-list"></div>
         <div id="conv-day-info"></div>
         <button class="save-btn" id="conv-day-confirm" onclick="confirmDayConv()" style="background:#8e24aa;margin:0 0 14px">Confirmar convocação</button>
       </div>
+
+      <!-- Na folga, o que não é convocação fica recolhido -->
+      <details class="more-opts" id="more-opts">
+        <summary>Outras mudanças: troca, férias ou feriado</summary>
+        <div class="option-list" id="more-options"></div>
+      </details>
 
       <div id="day-oncall-block"></div>
       <div id="day-agenda-block"></div>
@@ -471,32 +472,6 @@
       <button onclick="shiftYearPage(1)">›</button>
     </div>
     <div class="picker-grid" id="year-picker-grid"></div>
-  </div>
-</div>
-
-<!-- ══════════════ CONVOCAÇÃO RÁPIDA MODAL ══════════════ -->
-<div class="modal-overlay hidden" id="conv-modal">
-  <div class="modal">
-    <div class="modal-header">
-      <div>
-        <div class="modal-title">📢 Lançar Convocação</div>
-        <div class="modal-subtitle">Dia de folga em que foi convocado</div>
-      </div>
-      <button class="modal-close" onclick="closeModal('conv-modal')">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="info-purple">
-        Use quando for convocado em um dia que seria de <strong>folga</strong>. Selecione a data e o período trabalhado para calcular as horas extras.
-      </div>
-      <div class="section-label">Data da convocação</div>
-      <input type="date" class="conv-date-input" id="conv-date" onchange="renderConvModalSubs()">
-
-      <div class="section-label">Período trabalhado</div>
-      <div class="sub-options" id="conv-modal-sub-list"></div>
-
-      <div id="conv-modal-overtime" style="margin-top:14px"></div>
-      <button class="save-btn" onclick="saveConvocacao()" style="background:#8e24aa">Confirmar convocação</button>
-    </div>
   </div>
 </div>
 
@@ -947,7 +922,6 @@ function showTab(tab) {
   const av=document.getElementById('tab-agenda');
   av.style.display=tab==='agenda'?'block':'none';
   av.classList.toggle('active',tab==='agenda');
-  document.getElementById('fab').style.display = S.cycleStart&&tab==='calendar' ? 'flex' : 'none';
   if(tab==='vacation') renderVacations();
   if(tab==='agenda') renderAgenda();
   S.currentTab=tab;
@@ -1013,13 +987,12 @@ function renderCalendar() {
   const hl=document.getElementById('hol-list');
   hl.style.display=monthHols.length?'block':'none';
   hl.innerHTML='🎉 Feriados: '+monthHols.join(' · ');
-  // Só aparece para dado gravado antes da regra ou vindo de backup
+  // Dado forçado pela pessoa, gravado antes da regra ou vindo de backup
   const bad=[];
   for(let d=0;d<=total;d++){ const t=pairViolation(fd(new Date(year,month,d))); if(t) bad.push(t); }
   const warn=document.getElementById('rest-warn');
   warn.style.display=bad.length?'block':'none';
-  warn.innerHTML=`<strong>⚠️ Interjornada menor que ${MIN_REST_H}h. Corrija:</strong><br>${bad.join('<br>')}`;
-  document.getElementById('fab').style.display = S.cycleStart&&S.currentTab==='calendar' ? 'flex' : 'none';
+  warn.innerHTML=`<strong>⚠️ Fora da regra das ${MIN_REST_H}h de descanso neste mês:</strong><br>${bad.join('<br>')}`;
 }
 
 function renderSummary(counts,META) {
@@ -1174,18 +1147,16 @@ let convDraft=null;
 
 function openDayModal(ds, keepDraft) {
   if(!keepDraft) convDraft=null;
-  document.getElementById('work-ask').style.display='none';
   S.editing=ds;
   const META=buildMeta(S.times);
   const dt=pd(ds), ov=S.overrides[ds]||{};
   const cur=effectiveShift(ds), auto=autoShift(ds);
-  const inVac=S.vacations.find(v=>ds>=v.start&&ds<=v.end);
+  const inVac=S.vacations.find(v=>ds>=v.start&&ds<=v.end), rest=isRestDay(ds);
 
   document.getElementById('modal-day-title').textContent=`${WDAYS[dt.getDay()]}, ${dispDate(ds)}`;
   const subParts = [];
   if (S.cycleStart) subParts.push(`Ciclo ${TYPE_NAMES[typeAt(ds)]} · Auto: ${auto?META[auto].label:'—'}`);
   else subParts.push('Configure o ciclo em ⚙️');
-  subParts.push('Toque num tipo para alterar');
   document.getElementById('modal-day-sub').textContent = subParts.join(' · ');
 
   // Feriado no dia ou na madrugada seguinte, com as horas a 100%
@@ -1200,21 +1171,24 @@ function openDayModal(ds, keepDraft) {
   // Auto / vacation restore
   if(S.cycleStart&&auto) {
     const am=META[auto], isAuto=!isManual(ds)&&!inVac;
-    addOpt(opts,'🔄','#f2f2f7','#1c1c1e',`Automático — ${am.label}`,am.ts,isAuto,()=>restoreAuto(ds),false,isAuto||inVac?null:autoConflict(ds));
+    addOpt(opts,'🔄','#f2f2f7','#1c1c1e',`Automático — ${am.label}`,am.ts!=='—'?am.ts:'',isAuto,()=>restoreAuto(ds),isAuto||inVac?null:autoConflict(ds));
   }
   if(inVac) {
     const vm=META.vacation, isAuto=!isManual(ds);
     addOpt(opts,vm.emoji,vm.bg,vm.color,`Férias: ${esc(inVac.name||'Período')}`,`${dispDate(inVac.start)} – ${dispDate(inVac.end)}`,isAuto,()=>restoreAuto(ds));
   }
 
-  const shifts=[...PERIODS[typeAt(ds)],'off','vacation','holiday','convocacao'];
-
-  shifts.forEach(sh=>{
-    const sm=META[sh], selected=isManual(ds)&&cur===sh;
-    const isConv=sh==='convocacao';
-    addOpt(opts,sm.emoji,sm.bg,sm.color,sm.label,
-      isConv?'Escolha o período trabalhado →':sh==='holiday'?'Dia sem trabalho. Os oficiais já aparecem sozinhos':(sm.ts!=='—'?sm.ts:''),
-      selected, ()=>isConv?startConvDraft(ds):pickShift(ds,sh), isConv&&!selected, shiftConflict(ds,sh));
+  // Dia de trabalho: troca direta. Folga: a convocação vem primeiro e o resto fica recolhido.
+  const more=document.getElementById('more-opts'), moreList=document.getElementById('more-options');
+  document.getElementById('day-kind').textContent=rest?'Dia de folga':'Toque para trocar';
+  moreList.innerHTML=''; more.style.display=rest?'':'none'; more.open=false;
+  [...PERIODS[typeAt(ds)],'off','vacation','holiday'].forEach(sh=>{
+    const sm=META[sh], selected=isManual(ds)&&cur===sh, work=WORK.includes(sh);
+    if(rest&&sh==='off'&&auto==='off'&&!selected) return; // já está em Automático
+    if(rest&&selected) more.open=true;
+    addOpt(rest?moreList:opts,sm.emoji,sm.bg,sm.color,rest&&work?`Troca: ${sm.label}`:sm.label,
+      rest&&work?`${sm.ts} · sem hora extra`:sh==='holiday'?'Dia sem trabalho. Os oficiais já aparecem sozinhos':(sm.ts!=='—'?sm.ts:''),
+      selected, forced=>pickShift(ds,sh,forced), shiftConflict(ds,sh));
   });
 
   // Convocação sub-picker
@@ -1229,7 +1203,7 @@ function openDayModal(ds, keepDraft) {
 function renderConvSubPicker(ds, cur, ov, META) {
   const picker=document.getElementById('conv-sub-picker');
   const list=document.getElementById('conv-sub-list');
-  if(cur!=='convocacao'&&!convDraft) { picker.style.display='none'; return; }
+  if(!isRestDay(ds)&&cur!=='convocacao') { picker.style.display='none'; return; }
   picker.style.display='block';
   const shifts=PERIODS[typeAt(ds)];
   list.innerHTML='';
@@ -1240,35 +1214,34 @@ function renderConvSubPicker(ds, cur, ov, META) {
     const div=document.createElement('div');
     div.className='sub-item';
     const rest=restConflict(ds,sh);
-    if(rest) div.classList.add('blocked');
-    else div.onclick=()=>{ convDraft={shift:sh}; renderConvSubPicker(ds,cur,ov,META); };
+    if(rest&&selShift!==sh) { div.classList.add('blocked'); div.onclick=()=>ruleAsk(div,rest,()=>confirmDayConv(sh)); }
+    else div.onclick=()=>{
+      convDraft={shift:sh}; renderConvSubPicker(ds,cur,ov,META);
+      document.getElementById('conv-day-confirm').scrollIntoView({block:'nearest'});
+    };
     div.innerHTML=`
       <div class="sub-dot" style="background:${m.bg};color:${m.color}">${m.emoji}</div>
-      <div style="flex:1"><div class="sub-label">${m.label}</div><div class="sub-time">${m.ts} · ${hFmt(Math.max(0,m.hours-BREAK_H))} + ${BREAK_H}h de intervalo</div>${rest?`<div class="sub-block">🚫 ${rest}</div>`:''}</div>
-      ${selShift===sh?'<span class="sub-check">✓</span>':''}`;
+      <div style="flex:1"><div class="sub-label">${m.label}</div><div class="sub-time">${m.ts} · ${hFmt(Math.max(0,m.hours-BREAK_H))} + ${BREAK_H}h de intervalo</div>${rest?`<div class="sub-block">${rest}</div>`:''}</div>
+      ${selShift===sh?'<span class="sub-check">✓</span>':rest?'<span class="no-mark" aria-label="Não permitido">✕</span>':''}`;
     list.appendChild(div);
   });
   // Header
-  list.insertAdjacentHTML('afterbegin',`<div class="sub-header">📢 Qual período foi convocado?</div>`);
+  list.insertAdjacentHTML('afterbegin',`<div class="sub-header">📢 Lançar convocação</div>`);
   document.getElementById('conv-day-info').innerHTML=convInfoHtml(ds,selShift);
   // Botão some quando o que está na tela já é o que está gravado
-  document.getElementById('conv-day-confirm').style.display=(saved&&selShift===saved)?'none':'block';
+  document.getElementById('conv-day-confirm').style.display=!selShift||selShift===saved?'none':'block';
 }
 
-// Abre a escolha do período sem gravar nada; só confirmDayConv() grava
-function startConvDraft(ds) {
-  const note=document.getElementById('day-notes').value;
-  const ov=S.overrides[ds]||{};
-  convDraft={ shift: ov.type==='convocacao'?(ov.convShift||null):null };
-  openDayModal(ds,true);
-  document.getElementById('day-notes').value=note;
-  document.getElementById('conv-sub-picker').scrollIntoView({block:'center'});
-}
-function confirmDayConv() {
-  const ds=S.editing;
-  if(!convDraft||!convDraft.shift){ alert('Selecione o período trabalhado.'); return; }
-  if(!launchConv(ds,convDraft.shift,document.getElementById('day-notes').value.trim())) return;
+// forcedShift: período fora das 11h, com a pessoa ciente
+function confirmDayConv(forcedShift) {
+  const ds=S.editing, sh=forcedShift||convDraft.shift;
+  if(!launchConv(ds,sh,document.getElementById('day-notes').value.trim(),!!forcedShift)) return;
   closeModal('day-modal');
+}
+// Folga do ciclo, folga ou feriado à mão: dia em que cabe convocação
+function isRestDay(ds) {
+  const b=baseShift(ds);
+  return b==='off'||b==='holiday'||(WORK.includes(b)&&autoShift(ds)==='off');
 }
 
 // Turno do dia sem contar a convocação já lançada nele
@@ -1281,11 +1254,10 @@ function baseShift(ds) {
 }
 // Registro da convocação. Guarda em base o que a pessoa tinha lançado no dia (ex.: folga à mão).
 // Turno posto à mão numa folga do ciclo não vira base: a convocação conta como folga.
-function convRecord(ds, sh, note, fromAsk) {
+function convRecord(ds, sh, note) {
   const prev=S.overrides[ds]||{}, rec={ type:'convocacao', convShift:sh, note:note||'' };
   let base=prev.type==='convocacao'?prev.base:prev.type;
   if(WORK.includes(base)&&autoShift(ds)==='off') base=null;
-  if(fromAsk&&base==='vacation') base=null;
   if(base) rec.base=base;
   return rec;
 }
@@ -1300,7 +1272,8 @@ function convConflict(ds) {
   const rec=convRecord(ds), b=withOverride(ds,rec,()=>baseShift(ds));
   return (!b||b==='off'||b==='holiday') ? null : buildMeta(S.times)[b].label;
 }
-// REGRA DE OURO: nenhum trabalho (escala, ajuste ou convocação) com menos de 11h de descanso.
+// REGRA DE OURO: nenhum trabalho (escala, ajuste ou convocação) com menos de 11h de descanso,
+// a não ser que a pessoa marque que está ciente. O que foi forçado segue listado em #rest-warn.
 // Mudança de um dia passa por restConflict(); mudança que afeta vários dias, por guarded().
 const MIN_REST_H=11;
 // Início e fim do turno em horas, contando da meia-noite de ds
@@ -1346,25 +1319,24 @@ function allViolations() {
   S.cycleOverrides.forEach(o=>around(o.date,12));
   return new Map([...days].sort().map(d=>[d,pairViolation(d)]).filter(([,t])=>t).map(([d,t])=>[d+t,t]));
 }
-// Aplica a mudança só se ela não criar falta de descanso; senão desfaz, avisa e devolve false
+// Aplica a mudança. Se criar falta de descanso, só fica se a pessoa confirmar; senão desfaz e devolve false
 function guarded(change, hint) {
   const keys=['type','cycleStart','firstShift','firstPos','cycleOverrides','times','overrides','vacations'];
   const saved=JSON.stringify(keys.map(k=>S[k])), before=allViolations();
   change();
   const bad=[...allViolations()].filter(([k])=>!before.has(k)).map(([,t])=>'• '+t);
   if(!bad.length) return true;
+  if(confirm(`⚠️ Contra a regra: a interjornada mínima é de ${MIN_REST_H}h.\n${bad.slice(0,4).join('\n')}${bad.length>4?`\n(e mais ${bad.length-4})`:''}${hint?'\n\n'+hint:''}\n\nCancelar: não grava.\nOK: estou ciente, gravar mesmo assim.`)) return true;
   JSON.parse(saved).forEach((v,i)=>{ S[keys[i]]=v; });
-  alert(`Não foi gravado: a interjornada mínima é de ${MIN_REST_H}h.\n${bad.slice(0,4).join('\n')}${bad.length>4?`\n(e mais ${bad.length-4})`:''}${hint?'\n\n'+hint:''}`);
   return false;
 }
-// Grava a convocação. Devolve false se a pessoa desistir no aviso.
-// fromAsk: a pessoa já respondeu que é convocação em dia de folga
-function launchConv(ds, sh, note, fromAsk) {
+// Grava a convocação. Devolve false se não puder ou se a pessoa desistir no aviso.
+function launchConv(ds, sh, note, forced) {
   const rest=restConflict(ds,sh);
-  if(rest){ alert('Convocação não permitida pela interjornada.\n'+rest); return false; }
-  const conflict=fromAsk?null:convConflict(ds);
+  if(rest&&!forced){ alert('Convocação não permitida pela interjornada.\n'+rest); return false; }
+  const conflict=convConflict(ds);
   if(conflict&&!confirm(`${dispDate(ds)} está como ${conflict}, não folga. Lançar a convocação mesmo assim?`)) return false;
-  S.overrides[ds]=convRecord(ds,sh,note,fromAsk);
+  S.overrides[ds]=convRecord(ds,sh,note);
   persist();
   const m=buildMeta(S.times)[sh];
   showToast(`📢 Convocação lançada: ${dispDate(ds)} · ${m.label} · ${splitText(convHours(ds,sh))}`);
@@ -1552,71 +1524,50 @@ function showToast(msg) {
   toastTimer=setTimeout(()=>el.classList.add('hidden'),3500);
 }
 
-function addOpt(container,emoji,bg,color,label,sub,checked,fn,hasArrow,blocked) {
+// Item fora das 11h: mostra o motivo e só segue com a pessoa ciente
+function ruleAsk(item, why, go) {
+  document.querySelectorAll('.rule-ask').forEach(e=>e.remove());
+  const el=document.createElement('div');
+  el.className='rule-ask';
+  el.innerHTML=`<b>⚠️ Contra a regra das ${MIN_REST_H}h de descanso</b>${why}<div><button>Não lançar</button><button>Estou ciente, lançar</button></div>`;
+  const [no,yes]=el.querySelectorAll('button');
+  no.onclick=()=>el.remove(); yes.onclick=go;
+  item.after(el);
+  el.scrollIntoView({block:'nearest'});
+}
+function addOpt(container,emoji,bg,color,label,sub,checked,fn,blocked) {
   const div=document.createElement('div');
   div.className='option-item'+(blocked&&!checked?' blocked':'');
-  if(!blocked) div.onclick=fn;
+  if(!blocked) div.onclick=()=>fn();
+  else if(!checked) div.onclick=()=>ruleAsk(div,blocked,()=>fn(true));
   div.innerHTML=`
     <div class="option-dot" style="background:${bg};color:${color}">${emoji}</div>
     <div style="flex:1">
       <div class="option-label">${label}</div>
       ${sub?`<div class="option-sub">${sub}</div>`:''}
-      ${blocked?`<div class="sub-block">🚫 ${blocked}</div>`:''}
+      ${blocked?`<div class="sub-block">${blocked}</div>`:''}
     </div>
     ${checked?'<span class="option-check">✓</span>':''}
-    ${hasArrow&&!checked?'<span class="option-arrow">›</span>':''}`;
+    ${blocked&&!checked?'<span class="no-mark" aria-label="Não permitido">✕</span>':''}`;
   container.appendChild(div);
 }
 
-// Pergunta antes de gravar Manhã/Tarde/Noite num dia de folga
-function needsWorkAsk(ds, sh) {
-  const ov=S.overrides[ds];
-  return WORK.includes(sh) && !(ov&&ov.type===sh)
-    && (baseShift(ds)==='off'||autoShift(ds)==='off');
-}
-function showWorkAsk(ds, sh) {
-  convDraft=null;
-  document.getElementById('conv-sub-picker').style.display='none';
-  const m=buildMeta(S.times)[sh], el=document.getElementById('work-ask');
-  el.innerHTML=`<div class="section-label">Este dia é folga. Trabalhar n${m.masc?'o':'a'} ${m.label} é:</div>
-    <div class="sub-options">
-      <div class="sub-item" onclick="answerWorkAsk('${sh}',true)">
-        <div class="sub-dot" style="background:#f3e5f5">📢</div>
-        <div style="flex:1"><div class="sub-label">Convocação</div>
-          <div class="sub-time">Conta hora extra: ${splitText(withOverride(ds,convRecord(ds,sh,'',true),()=>convHours(ds,sh)))}</div></div>
-      </div>
-      <div class="sub-item" onclick="answerWorkAsk('${sh}',false)">
-        <div class="sub-dot" style="background:#e8f4fd">🔁</div>
-        <div style="flex:1"><div class="sub-label">Ajuste de escala</div>
-          <div class="sub-time">Troca ou mudança do gestor, sem hora extra${holidayHours(ds,sh)?`. Feriado: ${hFmt(holidayHours(ds,sh))} a 100%`:''}</div></div>
-      </div>
-    </div>`;
-  el.style.display='block';
-  el.scrollIntoView({block:'center'});
-}
-function answerWorkAsk(sh, isConv) {
-  const ds=S.editing, note=document.getElementById('day-notes').value.trim();
-  if(isConv) { if(!launchConv(ds,sh,note,true)) return; }
-  else {
-    if(restConflict(ds,sh)) return;
-    S.overrides[ds]={ type:sh, note };
-    persist();
-    showToast(`🔁 Ajuste lançado: ${dispDate(ds)} · ${buildMeta(S.times)[sh].label} · ${holidayHours(ds,sh)?`feriado: ${hFmt(holidayHours(ds,sh))} a 100%`:'sem hora extra'}`);
-  }
-  closeModal('day-modal');
-}
-
-// Bloqueio por interjornada; folga, férias e feriado nunca bloqueiam
+// Motivo fora das 11h; folga, férias e feriado nunca têm
 function shiftConflict(ds, sh) { return WORK.includes(sh) ? restConflict(ds,sh) : null; }
 function autoConflict(ds) { return shiftConflict(ds,autoShift(ds)); }
 
-function pickShift(ds, sh) {
-  if(shiftConflict(ds,sh)) { alert('Não permitido pela interjornada.\n'+shiftConflict(ds,sh)); return; }
-  if(needsWorkAsk(ds,sh)) { showWorkAsk(ds,sh); return; }
+function pickShift(ds, sh, forced) {
+  if(shiftConflict(ds,sh)&&!forced) return;
+  const swap=WORK.includes(sh)&&isRestDay(ds); // troca numa folga: trabalho sem hora extra
   const note=document.getElementById('day-notes').value;
   const prev=S.overrides[ds]||{};
   S.overrides[ds]={ type:sh, note, workedOnHoliday:prev.workedOnHoliday, convShift:prev.convShift };
   persist();
+  if(swap) {
+    closeModal('day-modal');
+    showToast(`🔁 Troca lançada: ${dispDate(ds)} · ${buildMeta(S.times)[sh].label} · ${holidayHours(ds,sh)?`feriado: ${hFmt(holidayHours(ds,sh))} a 100%`:'sem hora extra'}`);
+    return;
+  }
   openDayModal(ds);
   renderCalendar();
 }
@@ -1638,61 +1589,6 @@ function closeModal(id) {
     persist(); renderCalendar(); S.editing=null; convDraft=null;
   }
   document.getElementById(id).classList.add('hidden');
-}
-
-//
-//  CONVOCAÇÃO MODAL (rápido)
-//
-let convModalShift=null;
-
-function openConvocacaoModal() {
-  convModalShift=null;
-  document.getElementById('conv-date').value=fd(new Date());
-  renderConvModalSubs();
-  document.getElementById('conv-modal').classList.remove('hidden');
-}
-
-function renderConvModalSubs() {
-  const META=buildMeta(S.times);
-  const list=document.getElementById('conv-modal-sub-list');
-  const shifts=PERIODS[typeAt(document.getElementById('conv-date').value)];
-  const ds=document.getElementById('conv-date').value;
-  if(!shifts.includes(convModalShift)||(ds&&restConflict(ds,convModalShift))) convModalShift=null;
-  list.innerHTML=`<div class="sub-header">📢 Qual período foi convocado?</div>`;
-  shifts.forEach(sh=>{
-    const m=META[sh];
-    const div=document.createElement('div');
-    div.className='sub-item';
-    const rest=ds?restConflict(ds,sh):null;
-    if(rest) div.classList.add('blocked');
-    else div.onclick=()=>selectConvModalShift(sh);
-    div.innerHTML=`
-      <div class="sub-dot" style="background:${m.bg};color:${m.color}">${m.emoji}</div>
-      <div style="flex:1"><div class="sub-label">${m.label}</div><div class="sub-time">${m.ts} · ${hFmt(Math.max(0,m.hours-BREAK_H))} + ${BREAK_H}h de intervalo</div>${rest?`<div class="sub-block">🚫 ${rest}</div>`:''}</div>
-      ${convModalShift===sh?'<span class="sub-check">✓</span>':''}`;
-    list.appendChild(div);
-  });
-  renderConvModalInfo();
-}
-function renderConvModalInfo() {
-  document.getElementById('conv-modal-overtime').innerHTML=
-    convInfoHtml(document.getElementById('conv-date').value,convModalShift);
-}
-
-function selectConvModalShift(sh) {
-  convModalShift=sh;
-  renderConvModalSubs();
-}
-
-function saveConvocacao() {
-  const ds=document.getElementById('conv-date').value;
-  if(!ds){ alert('Selecione a data.'); return; }
-  if(!convModalShift){ alert('Selecione o período trabalhado.'); return; }
-  if(!launchConv(ds,convModalShift,S.overrides[ds]?.note)) return;
-  document.getElementById('conv-modal').classList.add('hidden');
-  // Navigate to that month
-  const dt=pd(ds); S.year=dt.getFullYear(); S.month=dt.getMonth();
-  renderCalendar();
 }
 
 //

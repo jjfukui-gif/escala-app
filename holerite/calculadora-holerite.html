@@ -60,7 +60,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .mes-dif{font-size:13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mes table{margin-top:6px}.mes td,.mes th{padding:5px 4px}
 /* valores escondidos pelo olho */
-#histOculto{display:none}.oculto #histOculto{display:block}.oculto #histDados,.oculto #rjFeito{display:none}
+#histOculto{display:none}.oculto #histOculto{display:block}.oculto #histDados{display:none}
+.rjl{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin-top:8px}
 #anoMsg,#ferMsg{margin:6px 0}
 .hol{border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:12px}
 .hol-tit{text-align:center;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:10px 8px 2px;font-size:12.5px}
@@ -175,6 +176,7 @@ details[open]>summary .resumo{display:none}
       <details class="card" id="perfCard" open>
         <summary class="sec">Perfil <span class="resumo" id="perfRes"></span></summary>
         <div class="row"><label>Salário bruto (R$)</label><input id="salario" type="number" step="0.01"></div>
+        <div class="hint hide" id="salVig" style="margin:0 0 6px"></div>
         <div class="row"><label>Escala</label>
           <select id="escala"><option>6x4</option><option>6x3</option><option>5x1</option><option>4x2</option><option>12x36</option><option>Comercial</option><option>Outra</option></select></div>
         <div class="row"><label>Tem adic. de turno?</label><input id="turnoOn" type="checkbox"></div>
@@ -192,14 +194,14 @@ details[open]>summary .resumo{display:none}
       </details>
 
       <div class="card" id="rjCard">
-        <details id="rjBox" style="margin:0"><summary class="sec">Reajuste anual (junho)</summary>
-        <div class="row"><label for="rjPct">Reajuste do acordo (%)</label><input id="rjPct" type="number" step="0.01" min="0"></div>
+        <details id="rjBox" style="margin:0"><summary class="sec">Reajuste de salário</summary>
+        <div class="row"><label for="rjPct">Reajuste (%)</label><input id="rjPct" type="number" step="0.01" min="0"></div>
+        <div class="row"><label for="rjMes">Vale a partir de qual pagamento?</label><select id="rjMes"></select></div>
         <div class="hint" id="rjPrev"></div>
         <div class="btnrow"><button class="btn p sm" id="rjOk">Aplicar reajuste</button></div>
-        <div class="hint">Aplique quando o reajuste aparecer no holerite, porque ele costuma ser pago com atraso. Se vierem os meses atrasados, marque também o retroativo de dissídio.</div>
+        <div class="hint">Escolha o primeiro holerite com o salário novo. Os meses anteriores continuam com o salário antigo. Se vierem atrasados juntos, marque também o retroativo de dissídio nesse mês.</div>
         </details>
-        <div class="hint" id="rjFeito"></div>
-        <div class="btnrow hide" id="rjDesfBox"><button class="btn s sm" id="rjDesf">Desfazer reajuste</button></div>
+        <div id="rjFeito"></div>
       </div>
 
       <div class="card hide" id="ferCard">
@@ -283,7 +285,7 @@ details[open]>summary .resumo{display:none}
       <details class="card legal hide" id="legalCard" open>
         <summary class="sec">Tabelas e previdência <span class="chip" id="anoChip"></span></summary>
         <div id="legalBox"></div>
-        <div class="hint">Estes valores valem para todos e são atualizados por mim quando a lei muda — reflete automático no link de todo mundo.</div>
+        <div class="hint">Tabelas que valem no mês do pagamento escolhido. São atualizadas para todos quando a lei muda.</div>
         <h2 style="margin-top:16px">Previdência privada (NEOS)</h2>
         <div class="row"><label for="nTeto">Limite da 1ª faixa (R$)</label><input id="nTeto" type="number" step="0.01" min="0"></div>
         <div class="row"><label for="nA1">Até o limite (%)</label><input id="nA1" type="number" step="0.01" min="0"></div>
@@ -313,24 +315,50 @@ details[open]>summary .resumo{display:none}
 
 <nav class="barra hide" id="barra" aria-label="Telas do app"><a id="volta"><span aria-hidden="true">📅</span>Escala</a><a href="#" id="barraHol" aria-current="page"><span aria-hidden="true">💰</span>Holerite</a></nav>
 <script>
+// ╔══════════════════════════════════════════════════════════════════════════╗
+// ║  TABELAS DE INSS E IMPOSTO DE RENDA: atualizar aqui quando a lei mudar   ║
+// ╚══════════════════════════════════════════════════════════════════════════╝
+// O app usa a tabela mais recente cujo "desde" não passe do mês do PAGAMENTO.
+// Para atualizar: NÃO altere a tabela antiga. Copie o bloco { ... }, cole embaixo, mude o "desde" e os números.
+// Depois de conferir INSS e IRRF do ano novo, mude o TAB_ANO (mesmo que uma das tabelas não tenha mudado): o aviso some.
+// Números com ponto no lugar da vírgula (8475.55) e porcentagem dividida por 100 (7,5% = 0.075).
+const TAB_ANO=2026; // último ano conferido
+const TAB_INSS=[
+  {desde:"2026-01",
+   // [salário até, alíquota, parcela a deduzir]; a última linha é o teto
+   faixas:[[1621,0.075,0],[2902.84,0.09,24.32],[4354.27,0.12,111.40],[8475.55,0.14,198.49]]},
+];
+const TAB_IRRF=[
+  {desde:"2026-01",
+   // [base até, alíquota, parcela a deduzir]; 1e12 = sem limite
+   faixas:[[2428.80,0,0],[2826.65,0.075,182.16],[3751.05,0.15,394.16],[4664.68,0.225,675.49],[1e12,0.275,908.73]],
+   descSimpl:607.20, // desconto simplificado mensal: usado quando for maior que INSS + previdência
+   // redutor da Lei 15.270: redConst - redCoef x rendimento, até o rendimento redLimite
+   redConst:978.62, redCoef:0.133145, redLimite:7350},
+];
+// ════════════════════════════════════════════════════════════════════════════
+
 const BRL=v=>"R$ "+(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const PCT=v=>(v*100).toLocaleString("pt-BR",{maximumFractionDigits:3})+"%";
 const TOL=100; // margem de conferência: diferença até este valor é considerada normal
 const ESCALAS={"6x4":{base:"180",turno:true},"6x3":{base:"180",turno:true},"5x1":{base:"180",turno:true},"4x2":{base:"180",turno:true},"12x36":{base:"180",turno:true},"Comercial":{base:"200",turno:false},"Outra":{base:"180",turno:false}};
 // ===== PARAMETROS LEGAIS (globais — eu atualizo e reflete pra todos) =====
 const LEGAL={
-  ano:"2026",
-  inssTeto:8475.55,
-  inss:[[1621,0.075,0],[2902.84,0.09,24.32],[4354.27,0.12,111.40],[8475.55,0.14,198.49]],
-  irrf:[[2428.80,0,0],[2826.65,0.075,182.16],[3751.05,0.15,394.16],[4664.68,0.225,675.49],[1e12,0.275,908.73]],
-  descSimpl:607.20, // desconto simplificado mensal: usado quando for maior que INSS + previdência
-  redConst:978.62, redCoef:0.133145, redLimite:7350,
+  ano:TAB_ANO,
   neosTeto:5994.67, neosA1:0.0275, neosA2:0.095,
   reajustes:{}, // índice do reajuste de junho quando sair, ex.: {2027:4.5}
   notFator:60/52.5,
   gratFixo:3920.41 // parte fixa da gratificação de férias (acordo Elektro, desde 06/2025)
 };
-function inss(base){const b=Math.min(base,LEGAL.inssTeto);for(const[t,a,d]of LEGAL.inss)if(b<=t)return b*a-d;return b*0.14-198.49;}
+// escolhe as tabelas que valem no mês do pagamento (ex.: "Janeiro/2027")
+function ymDe(comp){const [m,a]=String(comp||"").split("/"),i=MESES.indexOf(m);return i<0?"9999-12":a+"-"+String(i+1).padStart(2,"0");}
+function usarTabelas(comp){
+  const ym=ymDe(comp);
+  const vale=l=>l.filter(t=>t.desde<=ym).sort((x,y)=>x.desde<y.desde?-1:1).pop()||l[0];
+  const n=vale(TAB_INSS),{faixas,desde,...ir}=vale(TAB_IRRF);
+  Object.assign(LEGAL,ir,{inss:n.faixas,inssTeto:n.faixas[n.faixas.length-1][0],inssDesde:n.desde,irrf:faixas,irrfDesde:desde});
+}
+function inss(base){const b=Math.min(base,LEGAL.inssTeto);for(const[t,a,d]of LEGAL.inss)if(b<=t)return b*a-d;return 0;}
 function irrfTab(base){for(const[t,a,d]of LEGAL.irrf)if(base<=t)return Math.max(base*a-d,0);return 0;}
 function redutor(r){return r<=LEGAL.redLimite?Math.max(LEGAL.redConst-LEGAL.redCoef*r,0):0;}
 function neos(base){return base>LEGAL.neosTeto?LEGAL.neosTeto*LEGAL.neosA1+(base-LEGAL.neosTeto)*LEGAL.neosA2:base*LEGAL.neosA1;}
@@ -375,15 +403,37 @@ const anoReaj=(h=new Date())=>h.getMonth()>=5?h.getFullYear():h.getFullYear()-1;
 const mesAtual=(h=new Date())=>h.getFullYear()+"-"+(h.getMonth()+1);
 const reajDevido=(c,h=new Date())=>{const a=anoReaj(h),j=c.reaj||{};return c.salario>0&&a>=2027&&(j.ano||0)<a&&j.adiar!==mesAtual(h);};
 const cent=v=>Math.round(v*100)/100;
-function renderReaj(){const c=cur(),j=c.reaj||{},a=anoReaj(),pct=parseFloat($("rjPct").value)||0,fx=c.fer?.fixo??LEGAL.gratFixo;
+// Salário por período. c.sal só existe depois do 1º reajuste: [{desde,v (salário),f (parte fixa da gratificação),pct}], em ordem.
+// c.salario é sempre o salário do mês aberto na tela; salDe diz de qual período ele veio.
+const SAL0="0000-00";
+let salDe=null;
+const salEm=(l,ym)=>l.filter(x=>x.desde<=ym).pop()||l[0];
+const mesDe=ym=>MESES[+ym.slice(5)-1]+"/"+ym.slice(0,4);
+// refaz os períodos seguintes a partir do que mudou
+function refazSal(l,de){let i=l.findIndex(x=>x.desde===de);for(i++;i<l.length;i++){const k=1+l[i].pct/100;l[i].v=cent(l[i-1].v*k);l[i].f=cent(l[i-1].f*k);}}
+function abrirSal(){const c=cur();salDe=null;$("salVig").classList.add("hide");if(!c.sal)return;
+  const x=salEm(c.sal,ymDe($("comp").value)),i=c.sal.indexOf(x),prox=c.sal[i+1];salDe=x.desde;
+  updateCur(c=>{c.salario=x.v;c.fer={...c.fer,fixo:x.f};});$("salario").value=x.v;$("fFixo").value=x.f;
+  $("salVig").textContent="Salário que vale "+(x.desde===SAL0?`antes de ${mesDe(prox.desde)}`:`de ${mesDe(x.desde)} em diante`+(prox?`, até o reajuste de ${mesDe(prox.desde)}`:""))+".";$("salVig").classList.remove("hide");}
+// períodos com o reajuste novo; no mesmo mês, substitui o que havia
+function comReajuste(c,pct,ym){const l=(c.sal||[{desde:SAL0,v:c.salario,f:c.fer?.fixo??LEGAL.gratFixo}]).filter(x=>x.desde!==ym).map(x=>({...x}));
+  l.push({desde:ym,pct});l.sort((a,b)=>a.desde<b.desde?-1:1);refazSal(l,l[l.findIndex(x=>x.desde===ym)-1].desde);return l;}
+// o líquido anotado para a escala deixa de valer nos meses afetados
+function esquecerLiquido(ym){const t=load("calc_liquido",{});Object.keys(t).forEach(k=>{const [a,m]=k.split("-").map(Number);if((m===12?`${a+1}-01`:`${a}-${String(m+1).padStart(2,"0")}`)>=ym)delete t[k];});save("calc_liquido",t);}
+function renderReaj(){const c=cur(),a=anoReaj(),pct=parseFloat($("rjPct").value)||0,ym=ymDe($("rjMes").value),B=v=>verLiq?BRL(v):"R$ ••••";
   $("rjAviso").classList.toggle("hide",!reajDevido(c));
   $("rjAvisoTx").textContent=`Reajuste de junho/${a}: quando ele aparecer no holerite de ${c.nome}, atualize o salário.`+(LEGAL.reajustes[a]?` Índice informado: ${LEGAL.reajustes[a].toLocaleString("pt-BR")}%.`:" O índice combinado é o IPCA de 12 meses, de junho a maio.");
-  $("rjOk").disabled=!(pct>0&&pct<=50&&c.salario>0);
-  $("rjPrev").textContent=$("rjOk").disabled?(c.salario>0?"Digite o percentual para ver a conta.":"Preencha antes o salário no perfil."):
-    `Salário: ${BRL(c.salario)} → ${BRL(cent(c.salario*(1+pct/100)))}.`+(FERIAS?` Parte fixa da gratificação de férias: ${BRL(fx)} → ${BRL(cent(fx*(1+pct/100)))}.`:"");
-  const ok=j.ant&&c.salario===j.sal;
-  $("rjFeito").textContent=ok?`Reajuste de ${j.pct.toLocaleString("pt-BR")}% aplicado. Antes: ${BRL(j.ant.salario)}.`:"";
-  $("rjDesfBox").classList.toggle("hide",!ok);
+  const pode=pct>0&&pct<=50&&c.salario>0;$("rjOk").disabled=!pode;
+  if(!pode)$("rjPrev").textContent=c.salario>0?"Digite o percentual para ver a conta.":"Preencha antes o salário no perfil.";
+  else{const l=comReajuste(c,pct,ym),i=l.findIndex(x=>x.desde===ym);
+    $("rjPrev").textContent=`${$("rjMes").value} em diante: ${B(l[i-1].v)} → ${B(l[i].v)}.`+(FERIAS?` Parte fixa da gratificação de férias: ${B(l[i-1].f)} → ${B(l[i].f)}.`:"")+
+      (c.sal?.some(x=>x.desde===ym)?" Substitui o reajuste que já existe nesse mês.":"");}
+  const box=$("rjFeito");box.textContent="";
+  (c.sal||[]).forEach((x,i)=>{if(!i)return;const d=document.createElement("div"),t=document.createElement("span"),b=document.createElement("button");
+    d.className="rjl";t.textContent=`${x.pct.toLocaleString("pt-BR")}% desde ${mesDe(x.desde)}: ${B(x.v)}`;b.className="btn s sm";b.textContent="Desfazer";
+    b.onclick=()=>{updateCur(c=>{c.sal=c.sal.filter(y=>y.desde!==x.desde);refazSal(c.sal,SAL0);
+      if(c.sal.length<2){c.salario=c.sal[0].v;c.fer={...c.fer,fixo:c.sal[0].f};delete c.sal;}if(x.reaj!==undefined)c.reaj={...c.reaj,ano:x.reaj};});esquecerLiquido(x.desde);refresh();};
+    d.append(t,b);box.append(d);});
 }
 
 // ===== prévia vinda do app de escala =====
@@ -418,7 +468,7 @@ const chaveHoras=()=>"calc_horas_"+curId;
 // mês trabalhado = o anterior ao de pagamento
 function mesTrab(comp){const [m,a]=(comp||"").split("/"),i=MESES.indexOf(m);return i<0?null:i===0?{ano:+a-1,mes:12}:{ano:+a,mes:i};}
 function guardarHoras(x){const k=$("comp").value;if(!k)return;const t=load(chaveHoras(),{}),v={...t[k],previa,...x};HORAS.forEach(id=>v[id]=$(id).value);t[k]=v;save(chaveHoras(),t);}
-function carregarHoras(){const k=$("comp").value,v=load(chaveHoras(),{})[k],w=mesTrab(k),d=w?diasDsr(w.ano,w.mes):{rep:5,ute:26};
+function carregarHoras(){abrirSal();const k=$("comp").value,v=load(chaveHoras(),{})[k],w=mesTrab(k),d=w?diasDsr(w.ano,w.mes):{rep:5,ute:26};
   const z={he100:0,he50:0,hcomp:0,noturno:0,sob:0,ferd:0,...d,...v};HORAS.forEach(id=>$(id).value=z[id]);
   previa=!!v?.previa;pvEspera="";$("pvGuarda").classList.add("hide");$("pvMsg").textContent="";}
 // líquido do mês para o app de escala mostrar (fica só no aparelho)
@@ -435,7 +485,7 @@ function importarPrevia(tx,auto){
     $("comp").value=pg;carregarHoras();pvEspera=tx;$("pvGuarda").classList.remove("hide");calc();guardarHoras({texto:String(tx).trim()});anotarLiquido();return true;}
   const d=diasDsr(o.ano,o.mes);
   Object.entries({he100:o.he100,he50:o.he50,hcomp:0,noturno:o.noturno,sob:o.sobreaviso,rep:d.rep,ute:d.ute,comp:pg,ferd:o.ferias??(g?.ferd||0)}).forEach(([id,v])=>$(id).value=v);
-  previa=true;pvEspera="";$("pvGuarda").classList.add("hide");$("pvTx").value="";$("pvBox").open=false;
+  abrirSal();previa=true;pvEspera="";$("pvGuarda").classList.add("hide");$("pvTx").value="";$("pvBox").open=false;
   $("pvMsg").textContent=`Horas de ${MESES[o.mes-1]}/${o.ano}, pela escala. No DSR, confira os feriados da sua cidade.`;
   calc();guardarHoras({mexido:false,texto:String(tx).trim()});anotarLiquido();return true;
 }
@@ -508,13 +558,14 @@ function readConfig(){updateCur(c=>{
   c.escala=$("escala").value;c.base=$("base").value;c.reemb=parseFloat($("reemb").value)||0;c.benef=parseFloat($("benef").value)||0;
   c.turnoOn=$("turnoOn").checked;c.neosOn=$("neosOn").checked;c.reembOn=$("reembOn").checked;
   c.fer={grat:$("fGrat").value,per:+$("fPer").value||1,abono:$("fAbono").checked};Object.entries(CAMPOS).forEach(([id,k])=>c.fer[k]=parseFloat($(id).value)||0);
+  if(c.sal&&salDe){const x=c.sal.find(x=>x.desde===salDe);if(x&&(x.v!==c.salario||x.f!==c.fer.fixo)){x.v=c.salario;x.f=c.fer.fixo;refazSal(c.sal,salDe);}}
   c.fer.dias=Math.min(Math.max(c.fer.dias,0),c.fer.abono?20:30);
   c.dis={on:$("dOn").checked,pct:parseFloat($("dPct").value)||0,m:[1,2,3,4,5,6].map(i=>parseFloat($("d"+i).value)||0)};});
   const tipo=tipoAtual();
   renderReaj();$("pvAviso").classList.toggle("hide",!previa||tipo==="recibo");
   const anoC=+($("comp").value||"").split("/")[1]||LEGAL.ano;$("anoMsg").classList.toggle("hide",anoC<=LEGAL.ano);
   $("anoMsg").textContent=`Valor aproximado: tabelas de INSS e IRRF ainda de ${LEGAL.ano}.`;
-  $("save").textContent=previa&&tipo!=="recibo"?"Salvar pela escala":"Salvar pelo ponto";
+  pintarTabelas();$("save").textContent=previa&&tipo!=="recibo"?"Salvar pela escala":"Salvar pelo ponto";
   $("horasTit").textContent=tipo==="recibo"?"Mês do pagamento":"Horas do mês";
   [["abaMensal","mensal"],["abaFerias","ferias"]].forEach(([id,a])=>a===aba?$(id).setAttribute("aria-current","page"):$(id).removeAttribute("aria-current"));
   $("horasBox").classList.toggle("hide",tipo==="recibo");$("ferCard").classList.toggle("hide",tipo==="normal");
@@ -528,7 +579,7 @@ function readConfig(){updateCur(c=>{
 }
 
 function calc(){
-  readConfig();const c=cur();
+  usarTabelas($("comp").value);readConfig();const c=cur();
   const tipo=tipoAtual(),acerto=tipo==="acerto",soRecibo=tipo==="recibo";
   const turnoCheio=c.turnoOn?c.salario*((c.turnoPct??5)/100):0, reemb=c.reembOn&&!soRecibo?c.reemb:0;
   $("turnoVal").textContent=c.turnoOn?BRL(turnoCheio):"—";
@@ -652,12 +703,13 @@ function reportRow(i){
   const hh=$("confHint");if(hh)hh.textContent="✓ Resumo da diferença copiado. Cole onde quiser enviar pra análise — nada foi enviado automaticamente.";
 }
 
+function pintarTabelas(){const M=d=>d.split("-").reverse().join("/"),top=LEGAL.irrf[LEGAL.irrf.length-1];
+  $("legalBox").innerHTML=
+    `<div class="row"><label>INSS, desde ${M(LEGAL.inssDesde)}</label><span>teto ${BRL(LEGAL.inssTeto)}</span></div>`+
+    `<div class="row"><label>IRRF, desde ${M(LEGAL.irrfDesde)}</label><span>até ${PCT(top[1])}, deduz ${BRL(top[2])}</span></div>`+
+    `<div class="row"><label>Redutor (Lei 15.270)</label><span>até rend. ${BRL(LEGAL.redLimite)}</span></div>`;}
 function renderLegal(){
   $("anoLegal").textContent=LEGAL.ano;$("anoChip").textContent=LEGAL.ano;
-  $("legalBox").innerHTML=
-    `<div class="row"><label>Teto INSS</label><span>${BRL(LEGAL.inssTeto)}</span></div>`+
-    `<div class="row"><label>IRRF topo / parc. deduzir</label><span>27,5% / ${BRL(908.73)}</span></div>`+
-    `<div class="row"><label>Redutor (Lei 15.270)</label><span>até rend. ${BRL(LEGAL.redLimite)}</span></div>`;
   $("nTeto").value=LEGAL.neosTeto;$("nA1").value=+(LEGAL.neosA1*100).toFixed(4);$("nA2").value=+(LEGAL.neosA2*100).toFixed(4);msgNeos();
 }
 function msgNeos(erro){$("nMsg").textContent=erro||(lerNeos()?`Valores alterados por você. Padrão do app: ${BRL(NEOS_PAD.teto)}, ${PCT(NEOS_PAD.a1)} e ${PCT(NEOS_PAD.a2)}.`:"Se a previdência mudar o limite ou os percentuais, corrija aqui. Vale para todos os perfis deste aparelho.");
@@ -681,7 +733,7 @@ addEventListener("pageshow",e=>{if(e.persisted){lerOlho();calc();}});
 function refresh(){$("renRow").classList.add("hide");buildTabs();fillConfig();carregarHoras();calc();renderHist();anotarLiquido();}
 
 // eventos
-["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","ferd","rep","ute","comp","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
+["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","ferd","rep","ute","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
 ["turnoOn","neosOn","reembOn","dOn"].forEach(k=>$(k).addEventListener("change",calc));
 $("base").addEventListener("change",calc);
 $("pvOk").onclick=()=>importarPrevia($("pvTx").value);
@@ -704,11 +756,12 @@ $("rjPct").addEventListener("input",renderReaj);
 $("rjIr").onclick=()=>{$("rjBox").open=true;if(!$("rjPct").value&&LEGAL.reajustes[anoReaj()])$("rjPct").value=LEGAL.reajustes[anoReaj()];renderReaj();$("rjCard").scrollIntoView({block:"center"});$("rjPct").focus({preventScroll:true});};
 $("rjJa").onclick=()=>{updateCur(c=>c.reaj={ano:anoReaj()});renderReaj();};
 $("rjDepois").onclick=()=>{updateCur(c=>c.reaj={...c.reaj,adiar:mesAtual()});renderReaj();};
-$("rjOk").onclick=()=>{readConfig();const pct=parseFloat($("rjPct").value)||0,k=1+pct/100;
-  updateCur(c=>{const fixo=c.fer.fixo,ant={salario:c.salario,fixo,dpct:c.dis?.pct||0,reaj:{...c.reaj,ant:undefined}};
-    c.salario=cent(c.salario*k);c.fer.fixo=cent(fixo*k);c.dis={...DIS0,...c.dis,pct};c.reaj={ano:anoReaj(),pct,sal:c.salario,ant};});
-  $("rjPct").value="";$("rjBox").open=false;refresh();};
-$("rjDesf").onclick=()=>{updateCur(c=>{const a=c.reaj.ant;c.salario=a.salario;c.fer.fixo=a.fixo;c.dis={...c.dis,pct:a.dpct};c.reaj=a.reaj;});refresh();};
+$("rjMes").addEventListener("change",renderReaj);
+$("rjOk").onclick=()=>{readConfig();const pct=parseFloat($("rjPct").value)||0,ym=ymDe($("rjMes").value);
+  updateCur(c=>{const velho=c.sal?.find(x=>x.desde===ym),l=comReajuste(c,pct,ym),[y,m]=ym.split("-").map(Number);
+    l.find(x=>x.desde===ym).reaj=velho?velho.reaj:c.reaj?.ano||0;
+    c.sal=l;c.dis={...DIS0,...c.dis,pct};c.reaj={ano:Math.max(c.reaj?.ano||0,anoReaj(),anoReaj(new Date(y,m-1,1)))};});
+  $("rjPct").value="";$("rjBox").open=false;esquecerLiquido(ym);refresh();};
 $("fAbono").addEventListener("change",()=>{if($("fAbono").checked&&+$("fDias").value>20)$("fDias").value=20;calc();});
 $("abaMensal").onclick=()=>{aba="mensal";calc();};
 $("abaFerias").onclick=()=>{aba="ferias";calc();};
@@ -762,7 +815,7 @@ function populateMonths(){
   const now=new Date(),y=now.getFullYear();
   for(let yy=2026;yy<=y+1;yy++)meses.forEach(m=>{const o=document.createElement("option");o.value=m+"/"+yy;o.textContent=m+"/"+yy;sel.appendChild(o);});
   sel.value=meses[now.getMonth()]+"/"+y;
-  $("fIni").innerHTML=sel.innerHTML;$("fIni").value="Abril/"+Math.max(2026,y-1);
+  $("rjMes").innerHTML=sel.innerHTML;$("rjMes").value=sel.value;$("fIni").innerHTML=sel.innerHTML;$("fIni").value="Abril/"+Math.max(2026,y-1);
 }
 populateMonths();renderLegal();lerOlho();refresh();$("abas").classList.toggle("hide",!FERIAS);organizar();previaDoLink();
 </script>
