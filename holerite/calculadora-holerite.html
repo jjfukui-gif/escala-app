@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora de Holerite</title>
 <meta name="claude:search" content="Calculadora de salário líquido CLT, também chamada de simulador de holerite ou contracheque. A pessoa informa salário, escala, horas extras, adicional noturno e sobreaviso e vê INSS, IRRF, previdência e líquido em um demonstrativo no formato de holerite. Uma aba separada calcula férias, com médias e gratificação, e há retroativo de dissídio. Tem perfis, histórico mensal para conferência e tema claro ou escuro.">
 <style>
@@ -83,11 +83,17 @@ details{margin-top:4px}summary{cursor:pointer;color:var(--brand2);font-weight:70
 textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:12px;font-family:monospace}
 /* no iPhone, campo com letra menor que 16px dá zoom na tela ao tocar */
 @media(pointer:coarse){input,select,textarea,td input{font-size:16px}}
+/* barra do app de escala: só aparece quando a calculadora é aberta por ele */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.barra a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px 6px;font-size:11.5px;font-weight:700;color:var(--muted);text-decoration:none}
+.barra a span{font-size:20px;line-height:1.1}
+.barra a[aria-current]{color:var(--brand2);box-shadow:inset 0 2px 0 var(--brand2)}
+.barra.hide{display:none}
+.com-barra .wrap{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="btnrow hide" id="voltaBox" style="margin:0 0 12px"><a class="btn s sm" id="volta" style="text-decoration:none">← Voltar para a escala</a></div>
   <header>
     <div>
       <h1>Calculadora de Holerite</h1>
@@ -177,7 +183,7 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
         <div class="row"><label>Sobreaviso (horas)</label><input id="sob" type="number" step="0.01" value="0"></div>
         <div class="row"><label>DSR — repousos (dom+fer)</label><input id="rep" type="number" step="1" value="5"></div>
         <div class="row"><label>DSR — dias úteis</label><input id="ute" type="number" step="1" value="26"></div>
-        <div class="hint">As horas de um mês costumam ser pagas no mês seguinte: use os repousos e dias úteis do mês em que elas foram feitas. Minutos viram decimal: 23:20 = 23 + 20/60 = 23,33.</div>
+        <div class="hint">O app guarda as horas de cada mês neste aparelho. As horas de um mês costumam ser pagas no mês seguinte: use os repousos e dias úteis do mês em que elas foram feitas. Minutos viram decimal: 23:20 = 23 + 20/60 = 23,33.</div>
         <div class="row"><label for="dOn">Tem retroativo de dissídio neste mês?</label><input id="dOn" type="checkbox"></div>
         </div>
       </div>
@@ -196,8 +202,10 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
     </div>
 
     <div>
-      <div class="card">
+      <div class="card" id="resCard">
         <h2>Resultado do mês</h2>
+        <div class="aviso hide" id="pvGuarda">Você já digitou as horas deste mês, então a prévia da escala não foi usada.
+          <div class="btnrow"><button class="btn s sm" id="pvTroca">Trocar pela prévia da escala</button></div></div>
         <div class="aviso hide" id="pvAviso"><b>Prévia pela escala.</b> O valor real muda com os ajustes do ponto.
           <div class="btnrow"><button class="btn s sm" id="pvFim">Já usei os valores do espelho</button></div></div>
         <div class="aviso hide" id="anoMsg" role="status"></div>
@@ -235,6 +243,7 @@ textarea{width:100%;height:120px;background:var(--in);color:var(--ink);border:1p
   </div>
 </div>
 
+<nav class="barra hide" id="barra" aria-label="Telas do app"><a id="volta"><span aria-hidden="true">📅</span>Escala</a><a href="#" id="barraHol" aria-current="page"><span aria-hidden="true">💰</span>Holerite</a></nav>
 <script>
 const BRL=v=>"R$ "+(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const PCT=v=>(v*100).toLocaleString("pt-BR",{maximumFractionDigits:3})+"%";
@@ -332,15 +341,33 @@ function diasDsr(ano,mes){
   for(let i=1;i<=tot;i++){const d=new Date(ano,mes-1,i);if(d.getDay()===0||f.has(k(d)))rep++;}
   return {rep,ute:tot-rep};
 }
-function importarPrevia(tx){
+// ===== horas guardadas por perfil e mês de pagamento =====
+const HORAS=["he100","he50","hcomp","noturno","sob","rep","ute"];
+let pvEspera="";
+const chaveHoras=()=>"calc_horas_"+curId;
+// mês trabalhado = o anterior ao de pagamento
+function mesTrab(comp){const [m,a]=(comp||"").split("/"),i=MESES.indexOf(m);return i<0?null:i===0?{ano:+a-1,mes:12}:{ano:+a,mes:i};}
+function guardarHoras(x){const k=$("comp").value;if(!k)return;const t=load(chaveHoras(),{}),v={...t[k],previa,...x};HORAS.forEach(id=>v[id]=$(id).value);t[k]=v;save(chaveHoras(),t);}
+function carregarHoras(){const k=$("comp").value,v=load(chaveHoras(),{})[k],w=mesTrab(k),d=w?diasDsr(w.ano,w.mes):{rep:5,ute:26};
+  const z={he100:0,he50:0,hcomp:0,noturno:0,sob:0,...d,...v};HORAS.forEach(id=>$(id).value=z[id]);
+  previa=!!v?.previa;pvEspera="";$("pvGuarda").classList.add("hide");$("pvMsg").textContent="";}
+// líquido do mês para o app de escala mostrar (fica só no aparelho)
+function anotarLiquido(){if(aba!=="mensal"||!(cur().salario>0))return;const k=$("comp").value,w=mesTrab(k),v=load(chaveHoras(),{})[k];if(!w||!v)return;
+  const t=load("calc_liquido",{});t[w.ano+"-"+String(w.mes).padStart(2,"0")]={liq:cent(calc().liq),previa:!!v.previa&&!v.mexido,texto:v.texto||""};save("calc_liquido",t);}
+
+function importarPrevia(tx,auto){
   const o=lerPrevia(tx);if(o.erro){$("pvMsg").textContent=o.erro;return false;}
   const pg=MESES[o.mes%12]+"/"+(o.ano+(o.mes===12?1:0));
   if(![...$("comp").options].some(x=>x.value===pg)){$("pvMsg").textContent=`O app não tem o mês de pagamento ${pg}. Nada foi alterado.`;return false;}
+  // vindo sozinho da escala, não apaga o que a pessoa digitou
+  const g=load(chaveHoras(),{})[pg];
+  if(auto&&g&&(g.mexido||!g.previa)&&["he100","he50","hcomp","noturno","sob"].some(k=>+g[k]>0)){
+    $("comp").value=pg;carregarHoras();pvEspera=tx;$("pvGuarda").classList.remove("hide");calc();anotarLiquido();return true;}
   const d=diasDsr(o.ano,o.mes);
   Object.entries({he100:o.he100,he50:o.he50,hcomp:0,noturno:o.noturno,sob:o.sobreaviso,rep:d.rep,ute:d.ute,comp:pg}).forEach(([id,v])=>$(id).value=v);
-  previa=true;$("pvTx").value="";$("pvBox").open=false;
+  previa=true;pvEspera="";$("pvGuarda").classList.add("hide");$("pvTx").value="";$("pvBox").open=false;
   $("pvMsg").textContent=`Prévia de ${MESES[o.mes-1]}/${o.ano} importada. Essas horas são pagas em ${pg}. Dias do DSR calculados pelo calendário: confira os feriados da sua cidade.`;
-  calc();return true;
+  calc();guardarHoras({mexido:false,texto:String(tx).trim()});anotarLiquido();return true;
 }
 // link do app de escala: ...calculadora-holerite.html#previa=<texto>&volta=<endereço da escala>, ambos codificados
 function previaDoLink(){
@@ -351,13 +378,13 @@ function previaDoLink(){
   try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
   if(q.previa){aba="mensal";
     // com o salário preenchido, abre direto no resultado
-    if(importarPrevia(q.previa)&&cur().salario>0)setTimeout(()=>$("pvAviso").scrollIntoView(),50);}
+    if(importarPrevia(q.previa,true)&&cur().salario>0)setTimeout(()=>$("resCard").scrollIntoView(),50);}
 }
 // só aceita voltar para página do mesmo site
 function mostrarVolta(v){
   try{v=v||sessionStorage.getItem("calc_volta");if(!v)return;const u=new URL(v,location.href);
     if(!/^https?:$/.test(u.protocol)||u.origin!==location.origin)return;
-    $("volta").href=u.href;$("voltaBox").classList.remove("hide");}catch(e){}
+    $("volta").href=u.href;$("barra").classList.remove("hide");document.body.classList.add("com-barra");}catch(e){}
 }
 
 // ===== perfis (dinâmicos) =====
@@ -380,7 +407,7 @@ function buildTabs(){
   add.onclick=()=>{const p=profiles();const np=newProfile("Perfil "+(p.length+1));p.push(np);saveProfiles(p);curId=np.id;save("calc_cur",curId);refresh();$("renProf").click();};
   t.appendChild(add);
   if(profiles().length>1){const del=document.createElement("button");del.className="ptab";del.textContent="🗑";del.title="apagar perfil atual";let armed=false;
-    del.onclick=()=>{if(!armed){armed=true;del.textContent="apagar?";setTimeout(()=>{armed=false;del.textContent="🗑";},2500);return;}let p=profiles().filter(x=>x.id!==curId);saveProfiles(p);try{localStorage.removeItem("calc_hist_"+curId);}catch(e){}curId=p[0].id;save("calc_cur",curId);refresh();};
+    del.onclick=()=>{if(!armed){armed=true;del.textContent="apagar?";setTimeout(()=>{armed=false;del.textContent="🗑";},2500);return;}let p=profiles().filter(x=>x.id!==curId);saveProfiles(p);try{localStorage.removeItem("calc_hist_"+curId);localStorage.removeItem(chaveHoras());}catch(e){}curId=p[0].id;save("calc_cur",curId);refresh();};
     t.appendChild(del);}
 }
 
@@ -540,14 +567,20 @@ function mudarNeos(){const t=parseFloat($("nTeto").value),a=parseFloat($("nA1").
   else save("calc_neos",{...n,pad:JSON.stringify(NEOS_PAD)});
   usarNeos();msgNeos();calc();}
 
-function refresh(){buildTabs();fillConfig();calc();renderHist();}
+function refresh(){buildTabs();fillConfig();carregarHoras();calc();renderHist();anotarLiquido();}
 
 // eventos
 ["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","rep","ute","comp","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
 ["turnoOn","neosOn","reembOn","dOn"].forEach(k=>$(k).addEventListener("change",calc));
 $("base").addEventListener("change",calc);
 $("pvOk").onclick=()=>importarPrevia($("pvTx").value);
-$("pvFim").onclick=()=>{previa=false;$("pvMsg").textContent="";calc();};
+$("pvFim").onclick=()=>{previa=false;$("pvMsg").textContent="";calc();guardarHoras();anotarLiquido();};
+$("pvTroca").onclick=()=>importarPrevia(pvEspera);
+$("barraHol").onclick=e=>{e.preventDefault();scrollTo(0,0);};
+$("comp").addEventListener("change",()=>{carregarHoras();calc();anotarLiquido();});
+// roda depois do cálculo de cada campo
+document.addEventListener("input",e=>{if(HORAS.includes(e.target.id))guardarHoras({mexido:true});anotarLiquido();});
+document.addEventListener("change",e=>{if(e.target.id!=="comp")anotarLiquido();});
 addEventListener("hashchange",previaDoLink);
 document.querySelectorAll("input[type=number]").forEach(i=>i.inputMode="decimal");
 ["nTeto","nA1","nA2"].forEach(k=>$(k).addEventListener("input",mudarNeos));

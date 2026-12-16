@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Escala de Turno</title>
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
 
     /* ── Tabs ── */
     .tabs{display:flex;background:#fff;border-bottom:1px solid #e5e5ea}
-    .tab{flex:1;padding:8px;text-align:center;font-size:12px;font-weight:600;color:#8e8e93;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+    .tab{flex:1 1 auto;white-space:nowrap;padding:10px 2px;text-align:center;font-size:12px;font-weight:600;color:#8e8e93;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
     .tab.active{color:#007aff;border-bottom-color:#007aff}
 
     /* ── Legend ── */
@@ -39,7 +39,7 @@
     .calendar{padding:6px}
     .weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-bottom:3px}
     .weekday{text-align:center;font-size:11px;font-weight:600;color:#8e8e93;padding:3px 0}
-    .days-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(78px,1fr);gap:2px} /* todas as semanas com a mesma altura */
+    .days-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:66px;gap:2px} /* todas as semanas com a mesma altura */
 
     /* Day cell — full color background */
     .day-cell{background:#f0f0f5;border-radius:10px;padding:5px 4px;min-height:66px;cursor:pointer;position:relative;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s;-webkit-user-select:none;user-select:none}
@@ -73,7 +73,13 @@
     .ot-sum+.ot-head{margin-top:16px}
     .ot-row small{color:#6c6c70}
     /* Sobreaviso: moldura e tarja verde-petróleo. Na convocação a moldura vermelha prevalece */
-    .day-cell.oncall{padding-bottom:20px}
+    /* A tarja cabe na mesma altura: o número fica solto no canto e o turno sobe */
+    .day-cell.oncall{padding:0}
+    .day-cell.oncall .day-number{position:absolute;top:5px;left:4px}
+    .day-cell.oncall .day-shift{padding:20px 0 18px}
+    .day-cell.oncall .se{display:none}
+    .day-cell.oncall .agenda-dot{top:24px;left:auto;right:6px}
+    .day-cell.oncall .day-edit-hint{top:7px;left:23px}
     .day-cell.oncall:not(.conv)::after{content:'';position:absolute;inset:0;border:3px solid #00695c;border-radius:10px;pointer-events:none}
     .onc-tag{position:absolute;left:0;right:0;bottom:0;background:#00695c;color:#fff;font-size:8.5px;font-weight:800;line-height:1;text-align:center;padding:4px 0 5px;border-radius:0 0 10px 10px;white-space:nowrap;overflow:hidden}
     .day-cell.conv .onc-tag{left:4px;right:4px;bottom:4px;padding:3px 0;border-radius:0 0 6px 6px}
@@ -92,8 +98,14 @@
     #city-result:not(:empty){margin-bottom:8px}
     .city-hit{display:block;width:100%;text-align:left;background:#fff;border:none;border-radius:10px;padding:12px 14px;margin-top:6px;font-size:15px;color:#007aff;cursor:pointer}
     #local-hols:empty{display:none}
-    #month-preview{background:#fff;border-top:1px solid #e5e5ea;padding:14px 16px}
-    #month-preview .save-btn{margin:12px 0 8px}
+    #month-preview{background:#fff;padding:16px}
+    #month-preview .save-btn{margin:14px 0 8px}
+    .pv-title{font-size:18px;font-weight:700;margin-bottom:10px}
+    .pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .pv-box{background:#f2f2f7;border-radius:12px;padding:12px}
+    .pv-box b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+    .pv-box span{font-size:13px;color:#6c6c70}
+    .ot-from{font-size:13px;font-weight:600;color:#6c6c70;margin-bottom:8px}
     .pv-note{font-size:12px;line-height:1.4;color:#6c6c70;margin-top:8px}
     .hol-list{background:#fff;border-top:1px solid #e5e5ea;padding:10px 16px;font-size:13px;line-height:1.6}
     .hol-list b{color:#1c1c1e}
@@ -281,6 +293,19 @@
     .agenda-delete{background:none;border:none;font-size:20px;color:#ff3b30;cursor:pointer;padding:4px;flex-shrink:0}
     .agenda-dot{position:absolute;top:33px;left:6px;width:6px;height:6px;border-radius:50%;background:#007aff}
     @media(max-width:389px){.hol-tag{font-size:7px;padding:2px 3px}.onc-tag{font-size:8px}.day-cell.conv .onc-tag{font-size:7.5px}}
+    /* Barra Escala | Holerite e líquido previsto */
+    .barra{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:#fff;border-top:1px solid #e5e5ea;padding-bottom:env(safe-area-inset-bottom)}
+    .barra a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px 6px;font-size:11.5px;font-weight:700;color:#6c6c70;text-decoration:none}
+    .barra a span{font-size:20px;line-height:1.1}
+    .barra a[aria-current]{color:#007aff;box-shadow:inset 0 2px 0 #007aff}
+    body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+    .fab{bottom:calc(76px + env(safe-area-inset-bottom))}
+    .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+    .liq-prev{display:flex;align-items:center;border-bottom:1px solid #e5e5ea;background:#fff;padding:0 6px 0 0}
+    .liq-prev button{border:0;background:none;font:inherit;font-size:14px;color:#1c1c1e;cursor:pointer;min-height:44px}
+    .liq-abre{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px 0 16px}
+    .liq-abre b{color:#007aff;font-size:16px;font-variant-numeric:tabular-nums}
+    .liq-prev .liq-olho{width:44px;display:flex;align-items:center;justify-content:center;color:#6c6c70}
   </style>
 </head>
 <body>
@@ -306,12 +331,14 @@
   <div class="test-bar" id="test-bar" style="display:none">VERSÃO DE TESTE: não usa nem altera seus dados reais</div>
   <div class="tabs">
     <div class="tab active" onclick="showTab('calendar')">📅 Calendário</div>
+    <div class="tab" onclick="showTab('hours')">⏱️ Horas</div>
     <div class="tab" onclick="showTab('vacation')">🏖️ Férias</div>
     <div class="tab" onclick="showTab('agenda')">📋 Agenda</div>
   </div>
 
   <!-- Calendar tab -->
   <div id="tab-calendar">
+    <div class="liq-prev" id="liq-prev" style="display:none"></div>
     <div class="legend">
       <div class="legend-item"><div class="legend-dot" style="background:#FFF176;border:1px solid #c8a800"></div>Manhã</div>
       <div class="legend-item"><div class="legend-dot" style="background:#F48FB1;border:1px solid #c2185b"></div>Tarde</div>
@@ -331,12 +358,18 @@
         <div class="weekday">Sex</div><div class="weekday">Sáb</div>
       </div>
       <div class="days-grid" id="days-grid"></div>
+      <div id="setup-msg"></div>
     </div>
     <div class="hol-list" id="hol-list" style="display:none"></div>
     <div class="rest-warn" id="rest-warn" style="display:none"></div>
+    <div id="conv-open-warn" style="display:none;background:#fff;padding:10px 12px 0"></div>
     <div class="summary" id="month-summary"></div>
+  </div>
+
+  <!-- Horas: resumo do mês, calculadora de holerite e detalhe -->
+  <div id="tab-hours" style="display:none">
+    <div id="month-preview"></div>
     <div class="month-ot" id="month-overtime" style="display:none"></div>
-    <div id="month-preview" style="display:none"></div>
   </div>
 
   <!-- Agenda tab -->
@@ -673,6 +706,11 @@
   </div>
 </div>
 
+<nav class="barra" aria-label="Telas do app">
+  <a href="#" aria-current="page" onclick="event.preventDefault();showTab('calendar');scrollTo(0,0)"><span aria-hidden="true">📅</span>Escala</a>
+  <a href="holerite/calculadora-holerite.html" onclick="event.preventDefault();openPayslip()"><span aria-hidden="true">💰</span>Holerite</a>
+</nav>
+
 <script>
 //
 //  CONSTANTS
@@ -890,8 +928,9 @@ function isManual(ds){ return !!(S.overrides[ds]&&S.overrides[ds].type&&!S.overr
 //  TABS & FAB
 //
 function showTab(tab) {
-  document.querySelectorAll('.tab').forEach((el,i)=>
-    el.classList.toggle('active',(i===0&&tab==='calendar')||(i===1&&tab==='vacation')||(i===2&&tab==='agenda')));
+  const order=['calendar','hours','vacation','agenda'];
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',order[i]===tab));
+  document.getElementById('tab-hours').style.display = tab==='hours'?'':'none';
   document.getElementById('tab-calendar').style.display = tab==='calendar'?'':'none';
   const vv=document.getElementById('tab-vacation');
   vv.style.display=tab==='vacation'?'block':'none';
@@ -918,6 +957,7 @@ function renderCalendar() {
   const todayStr=fd(new Date());
   const grid=document.getElementById('days-grid');
   grid.innerHTML='';
+  if(S.cycleStart) document.getElementById('setup-msg').style.display='none';
   const counts={}, monthHols=[];
   Object.keys(META).forEach(k=>counts[k]=0);
 
@@ -1029,7 +1069,10 @@ function renderOvertime() {
       +`<div class="ot-sum">${row('Total de sobreaviso',onc.reduce((a,x)=>a+x.h.net,0),'ot-total')}</div>`;
   }
   const open=Object.entries(S.overrides).filter(([d,o])=>d.slice(0,7)===ds.slice(0,7)&&o.type==='convocacao'&&!o.convShift).map(([d])=>Number(d.slice(8))).sort((a,b)=>a-b);
-  if(open.length) h=`<div class="conv-warn">⚠️ Convocação sem período no dia ${open.join(', ')}: não está contando horas. Toque no dia e escolha o período.</div>`+h;
+  const warn=open.length?`<div class="conv-warn">⚠️ Convocação sem período no dia ${open.join(', ')}: não está contando horas. Toque no dia e escolha o período.</div>`:'';
+  const cw=document.getElementById('conv-open-warn');
+  cw.innerHTML=warn; cw.style.display=warn?'block':'none';
+  if(h) h='<div class="ot-from">De onde vêm as horas</div>'+h;
   const el=document.getElementById('month-overtime');
   el.innerHTML=h; el.style.display=h?'block':'none';
   renderPreview();
@@ -1048,21 +1091,43 @@ function previewText() {
   const p=monthPreview(), n=v=>v.toFixed(2).replace('.',',');
   return `PREVIA-HOLERITE;mes=${p.mes};he100=${n(p.he100)};he50=${n(p.he50)};noturno=${n(p.noturno)};sobreaviso=${n(p.sobreaviso)}`;
 }
+// A calculadora grava em calc_liquido o resultado de cada mês trabalhado, neste aparelho.
+// Só mostra a prévia se a escala não mudou desde o cálculo.
+// O valor começa escondido; a escolha da pessoa fica gravada no aparelho.
+const NET_KEY='escala-ver-liquido';
+let netShown=false;
+try { netShown=localStorage.getItem(NET_KEY)==='1'; } catch(e) {}
+function toggleNet() {
+  netShown=!netShown;
+  try { localStorage.setItem(NET_KEY,netShown?'1':'0'); } catch(e) {}
+  renderNet();
+}
+function renderNet() {
+  const el=document.getElementById('liq-prev'), p=monthPreview();
+  el.style.display=S.cycleStart?'flex':'none';
+  let t={}; try { t=JSON.parse(localStorage.getItem('calc_liquido'))||{}; } catch(e) {}
+  const x=t[p.mes], ok=x&&typeof x.liq==='number'&&(!x.previa||x.texto===previewText());
+  const value=!ok?'Calcular ›':netShown?x.liq.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'R$ ••••';
+  const eye=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${netShown?'':'<path d="M4 4l16 16"/>'}</svg>`;
+  el.innerHTML=`<button class="liq-abre" onclick="openPayslip()"><span>💰 Líquido ${ok&&!x.previa?'calculado':'previsto'}</span><b${ok&&!netShown?' aria-label="valor escondido"':''}>${value}</b></button>`
+    +(ok?`<button class="liq-olho" onclick="toggleNet()" aria-label="${netShown?'Esconder':'Mostrar'} o líquido">${eye}</button>`:'');
+}
 function renderPreview() {
+  renderNet();
   const el=document.getElementById('month-preview');
-  el.style.display=S.cycleStart?'block':'none';
-  if(!S.cycleStart) return;
-  const p=monthPreview(), row=(l,v)=>`<div class="ot-row"><span>${l}</span><span>${hFmt(v)}</span></div>`;
-  el.innerHTML=`<div class="ot-head">💰 Prévia do holerite</div>
-    ${row('Hora extra 100%',p.he100)}${row('Hora extra 50%',p.he50)}${row('Adicional noturno',p.noturno)}${row('Sobreaviso',p.sobreaviso)}
-    ${p.undef>1e-9?`<div class="conv-warn">⚠️ ${hFmt(p.undef)} de convocação sem % definido ficam fora da prévia.</div>`:''}
-    <button class="save-btn" onclick="openPayslip()">Ver meu líquido</button>
+  if(!S.cycleStart) { el.innerHTML='<div class="pv-note" style="text-align:center;padding:24px">Configure sua escala em ⚙️ para ver as horas do mês.</div>'; return; }
+  const p=monthPreview(), box=(l,v)=>`<div class="pv-box"><b>${hFmt(v)}</b><span>${l}</span></div>`;
+  el.innerHTML=`<div class="pv-title">${MONTHS[S.month]} de ${S.year}</div>
+    ${document.getElementById('conv-open-warn').innerHTML}
+    ${p.undef>1e-9?`<div class="conv-warn">⚠️ ${hFmt(p.undef)} de convocação sem % definido ficam fora do resumo.</div>`:''}
+    <div class="pv-grid">${box('Hora extra 100%',p.he100)}${box('Hora extra 50%',p.he50)}${box('Adicional noturno',p.noturno)}${box('Sobreaviso',p.sobreaviso)}</div>
+    <button class="save-btn" onclick="openPayslip()">💰 Ver meu líquido</button>
     <button class="danger-btn" style="color:#007aff;margin:0" onclick="copyPreview()">Copiar prévia</button>
     <div class="pv-note">É uma estimativa: o espelho de ponto pode trazer diferença. A hora noturna reduzida é aplicada pela calculadora.</div>`;
 }
 // Mesma janela: no iPhone, outra janela pode abrir sem os dados salvos
 function openPayslip() {
-  location.href='holerite/calculadora-holerite.html#previa='+encodeURIComponent(previewText())+'&volta='+encodeURIComponent(location.pathname);
+  location.href='holerite/calculadora-holerite.html#previa='+encodeURIComponent(previewText())+'&volta='+encodeURIComponent(`${location.pathname}#${S.currentTab==='hours'?'horas':'escala'}=${monthPreview().mes}`);
 }
 async function copyPreview() {
   const text=previewText();
@@ -1930,7 +1995,8 @@ function changeMonth(d) {
 }
 function goToday() {
   const n=new Date(); S.year=n.getFullYear(); S.month=n.getMonth();
-  showTab('calendar'); renderCalendar();
+  if(S.currentTab!=='hours') showTab('calendar'); // na aba Horas, só volta ao mês atual
+  renderCalendar();
 }
 
 // MONTH PICKER
@@ -2293,21 +2359,25 @@ function exportPDF() {
 //
 hydrate();
 if(TEST_MODE) document.getElementById('test-bar').style.display='block';
-S.currentTab='calendar';
-showTab('calendar');
-renderCalendar();
+// Volta da calculadora: reabre a aba de onde saiu, no mesmo mês
+function openFromHash() {
+  const m=/^#(horas|escala)=(\d{4})-(0[1-9]|1[0-2])$/.exec(location.hash);
+  if(m) { S.year=Number(m[2]); S.month=Number(m[3])-1; history.replaceState(null,'',location.pathname+location.search); }
+  showTab(m&&m[1]==='horas'?'hours':'calendar');
+  renderCalendar();
+}
+openFromHash();
+addEventListener('pageshow',()=>renderNet());
 scheduleAllNotifications();
 
 if(!S.cycleStart) {
   setTimeout(()=>{
-    const grid=document.getElementById('days-grid');
-    const msg=document.createElement('div');
-    msg.style='grid-column:1/-1;padding:24px;text-align:center;color:#8e8e93';
+    const msg=document.getElementById('setup-msg');
+    msg.style='padding:24px;text-align:center;color:#8e8e93';
     msg.innerHTML=`<div style="font-size:40px;margin-bottom:10px">📅</div>
       <div style="font-size:15px;font-weight:700;color:#1c1c1e;margin-bottom:6px">Configure sua escala</div>
       <div style="font-size:13px;margin-bottom:14px;line-height:1.5">Toque em ⚙️ para definir o tipo de escala,<br>data de início e horários dos turnos.</div>
       <button onclick="openSettings()" style="background:#007aff;color:#fff;border:none;border-radius:10px;padding:10px 22px;font-size:15px;font-weight:600;cursor:pointer">Configurar agora</button>`;
-    grid.appendChild(msg);
   },30);
 }
 
