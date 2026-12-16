@@ -135,6 +135,9 @@
     .s-vacation  {background:#81D4FA;color:#01579B}
     .s-vacation .day-number{color:#01579B}
     .s-vacation.sunday .day-number{color:#0277bd}
+    .s-compensacao{background:#CFD8DC;color:#263238}
+    .s-compensacao .day-number{color:#263238}
+    .s-compensacao.sunday .day-number{color:#c62828}
     .s-holiday   {background:#EF9A9A;color:#B71C1C}
     .s-holiday .day-number{color:#7f0000}
     .s-holiday.sunday .day-number{color:#c62828}
@@ -142,7 +145,7 @@
     .s-convocacao .day-number{color:#4A148C}
     .s-convocacao.sunday .day-number{color:#6a1b9a}
     .day-cell.today.s-morning,.day-cell.today.s-afternoon,.day-cell.today.s-night,
-    .day-cell.today.s-vacation,.day-cell.today.s-holiday,.day-cell.today.s-convocacao,
+    .day-cell.today.s-vacation,.day-cell.today.s-holiday,.day-cell.today.s-compensacao,.day-cell.today.s-convocacao,
     .day-cell.today.s-off{box-shadow:0 0 0 2.5px #007aff}
 
     /* ── Summary ── */
@@ -357,6 +360,7 @@
       <div class="legend-item" id="legend-fixed" style="display:none"><div class="legend-dot" style="background:#FFCC80;border:1px solid #e65100"></div>Turno fixo</div>
       <div class="legend-item"><div class="legend-dot" style="background:#A5D6A7;border:1px solid #388e3c"></div>Folga</div>
       <div class="legend-item"><div class="legend-dot" style="background:#81D4FA;border:1px solid #0288d1"></div>Férias</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#CFD8DC;border:1px solid #607d8b"></div>Compens.</div>
       <div class="legend-item"><span class="hol-tag" style="position:static">FER</span>Feriado</div>
       <div class="legend-item"><div class="legend-dot" style="width:14px;height:14px;border-radius:4px;background:#fff;border:3px solid #d50000"></div>Convocação</div>
       <div class="legend-item"><span class="onc-tag" style="position:static;border-radius:4px;padding:3px 4px">Sobreav.</span>Sobreaviso</div>
@@ -722,6 +726,7 @@ function buildMeta(times) {
     off:        { label:'Folga',      short:'Folga',  emoji:'😴', dot:'#bdbdbd', bg:'#f5f5f5', color:'#9e9e9e', hours:0, ts:'—' },
     vacation:   { label:'Férias',     short:'Férias', emoji:'🏖️', dot:'#43a047', bg:'#e8f5e9', color:'#2e7d32', hours:0, ts:'—' },
     holiday:    { label:'Feriado',    short:'Feriado',emoji:'🎉', dot:'#e53935', bg:'#ffebee', color:'#c62828', hours:0, ts:'—' },
+    compensacao:{ label:'Compensação',short:'Comp.',  emoji:'⏳', dot:'#607d8b', bg:'#eceff1', color:'#37474f', hours:0, ts:'—' },
     convocacao: { label:'Convocação', short:'Conv.',  emoji:'📢', dot:'#d50000', bg:'#f3e5f5', color:'#6a1b9a', hours:0, ts:'—' },
   };
 }
@@ -789,6 +794,7 @@ function applyData(d) {
     const c={...o};
     if(!kinds.includes(c.type)) c.type=null;
     if(!WORK.includes(c.convShift)) delete c.convShift;
+    if(!WORK.includes(c.compShift)) delete c.compShift;
     if(!kinds.includes(c.base)) delete c.base;
     if(c.type||c.note) S.overrides[ds]=c;
   });
@@ -816,7 +822,7 @@ function fd(dt){ return `${dt.getFullYear()}-${p2(dt.getMonth()+1)}-${p2(dt.getD
 function p2(n){ return String(n).padStart(2,'0'); }
 function diff(a,b){ return Math.round((pd(b)-pd(a))/86400000); }
 function dispDate(ds){ const dt=pd(ds); return `${dt.getDate()} de ${MONTHS[dt.getMonth()]} de ${dt.getFullYear()}`; }
-function hFmt(h){ const t=Math.round(h*60),hh=Math.floor(t/60),mm=t%60; return mm?`${hh}h${p2(mm)}`:`${hh}h`; }
+function hFmt(h){ if(h<-1/120) return '−'+hFmt(-h); const t=Math.round(h*60),hh=Math.floor(t/60),mm=t%60; return mm?`${hh}h${p2(mm)}`:`${hh}h`; }
 
 //
 //  FERIADOS
@@ -997,7 +1003,7 @@ function renderCalendar() {
 
 function renderSummary(counts,META) {
   const el=document.getElementById('month-summary');
-  const order=['morning','afternoon','night','fixed','off','vacation','holiday','convocacao'];
+  const order=['morning','afternoon','night','fixed','off','compensacao','vacation','holiday','convocacao'];
   el.innerHTML=order.filter(k=>counts[k]>0).map(k=>`
     <div class="summary-item">
       <div class="summary-num" style="color:${META[k].dot}">${counts[k]}</div>
@@ -1010,7 +1016,8 @@ function renderSummary(counts,META) {
 // 50% e 100% têm bases diferentes: nunca somar um com o outro.
 function monthOvertime(ds) {
   const conv=monthConvHours(ds), hol=monthHolidayHours(ds);
-  return { conv, hol, h50:conv.h50, h100:conv.h100+hol, undef:conv.undef };
+  const comp=monthComp(ds).reduce((a,x)=>a+x.h,0);
+  return { conv, hol, comp, h50:conv.h50, h100:conv.h100+hol, undef:conv.undef };
 }
 
 // Adicional noturno como no espelho de ponto, em horas de relógio: das 22h às 5h.
@@ -1036,8 +1043,12 @@ function renderOvertime() {
   const row=(l,v,c)=>`<div class="ot-row${c?' '+c:''}"><span>${l}</span><span>${hFmt(v)}</span></div>`;
   const list=a=>a.filter(([,v])=>v>1e-9).map(([l,v,c])=>row(l,v,c)).join('');
   const extra=list([['Convocação a 50%',t.conv.h50],['Convocação a 100%',t.conv.h100],['Feriado na escala a 100%',t.hol],['Convocação sem % definido',t.undef]]);
+  const comps=monthComp(ds), left=t.h50-t.comp, dm=d=>`${d.slice(8)}/${d.slice(5,7)}`;
+  const compRows=comps.map(x=>`<div class="ot-row"><span>Dia ${dm(x.d)}${x.h>1e-9?'':' <small>(feriado, não desconta)</small>'}</span><span>${x.h>1e-9?'− ':''}${hFmt(x.h)}</span></div>`).join('');
   let h='';
   if(extra) h+=`<div class="ot-head">⏱️ Horas extras</div>${extra}<div class="ot-sum">${list([['Total a 50%',t.h50,'ot-total'],['Total a 100%',t.h100,'ot-total']])}</div>`;
+  if(comps.length) h+=`<div class="ot-head">⏳ Compensação <small>(sai das horas a 50%)</small></div>${compRows}`
+    +`<div class="ot-sum">${row('Feitas a 50%',t.h50)}${row('Compensadas',-t.comp)}${row('Saldo a 50%',left,'ot-total')}</div>`;
   if(night.length) h+=`<div class="ot-head">🌙 Adicional noturno <small>(horas do espelho de ponto)</small></div>`
     +night.map(x=>row(`${META[x.sh].label}: ${x.n} × ${hFmt(x.each)}`,x.n*x.each)).join('')
     +`<div class="ot-sum">${row('Total noturno',night.reduce((a,x)=>a+x.n*x.each,0),'ot-total')}</div>`;
@@ -1075,13 +1086,14 @@ function payMonthVacationDays() {
 function monthPreview() {
   const ds=`${S.year}-${p2(S.month+1)}-01`, t=monthOvertime(ds);
   const m1=dayH(ds), m2=dayH(fd(new Date(S.year,S.month+1,1)));
-  return { mes:ds.slice(0,7), he100:t.h100, he50:t.h50, undef:t.undef,
+  return { mes:ds.slice(0,7), he100:t.h100, he50:t.h50, comp:t.comp, undef:t.undef,
     noturno:monthNight(ds).reduce((a,x)=>a+x.n*x.each,0),
     sobreaviso:S.oncall.reduce((a,o)=>a+oncallHours(o,m1,m2).net,0) };
 }
 function previewText() {
-  const p=monthPreview(), n=v=>v.toFixed(2).replace('.',',');
-  return `PREVIA-HOLERITE;mes=${p.mes};he100=${n(p.he100)};he50=${n(p.he50)};noturno=${n(p.noturno)};sobreaviso=${n(p.sobreaviso)};ferias=${payMonthVacationDays()}`;
+  // he50 é o saldo do mês (feitas menos compensadas) e pode ser negativo; o "+0" evita "-0,00"
+  const p=monthPreview(), n=v=>(Math.round(v*100)/100+0).toFixed(2).replace('.',',');
+  return `PREVIA-HOLERITE;mes=${p.mes};he100=${n(p.he100)};he50=${n(p.he50-p.comp)};noturno=${n(p.noturno)};sobreaviso=${n(p.sobreaviso)};ferias=${payMonthVacationDays()};compensadas=${n(p.comp)}`;
 }
 // A calculadora grava em calc_liquido o resultado de cada mês trabalhado, neste aparelho.
 // Só mostra a prévia se a escala não mudou desde o cálculo.
@@ -1115,7 +1127,8 @@ function renderPreview() {
   el.innerHTML=`<div class="pv-title">${MONTHS[S.month]} de ${S.year}</div>
     ${document.getElementById('conv-open-warn').innerHTML}
     ${p.undef>1e-9?`<div class="conv-warn">⚠️ ${hFmt(p.undef)} de convocação sem % definido ficam fora do resumo.</div>`:''}
-    <div class="pv-grid">${box('Hora extra 100%',p.he100)}${box('Hora extra 50%',p.he50)}${box('Adicional noturno',p.noturno)}${box('Sobreaviso',p.sobreaviso)}</div>
+    ${p.comp>p.he50+1e-9?`<div class="conv-warn">⚠️ Faltam ${hFmt(p.comp-p.he50)} a 50% para cobrir a compensação deste mês. A calculadora desconta essas horas do salário.</div>`:''}
+    <div class="pv-grid">${box('Hora extra 100%',p.he100)}${box(p.comp>1e-9?`Hora extra 50%, já sem ${hFmt(p.comp)} de compensação`:'Hora extra 50%',p.he50-p.comp)}${box('Adicional noturno',p.noturno)}${box('Sobreaviso',p.sobreaviso)}</div>
     <button class="save-btn" onclick="openPayslip()">💰 Ver meu líquido</button>
     <button class="danger-btn" style="color:#007aff;margin:0" onclick="copyPreview()">Copiar prévia</button>
     <div class="pv-note">É uma estimativa: o espelho de ponto pode trazer diferença. A hora noturna reduzida é aplicada pela calculadora.</div>`;
@@ -1182,12 +1195,12 @@ function openDayModal(ds, keepDraft) {
   const more=document.getElementById('more-opts'), moreList=document.getElementById('more-options');
   document.getElementById('day-kind').textContent=rest?'Dia de folga':'Toque para trocar';
   moreList.innerHTML=''; more.style.display=rest?'':'none'; more.open=false;
-  [...PERIODS[typeAt(ds)],'off','vacation','holiday'].forEach(sh=>{
+  [...PERIODS[typeAt(ds)],...(compShift(ds)&&autoShift(ds)!=='off'?['compensacao']:[]),'off','vacation','holiday'].forEach(sh=>{
     const sm=META[sh], selected=isManual(ds)&&cur===sh, work=WORK.includes(sh);
     if(rest&&sh==='off'&&auto==='off'&&!selected) return; // já está em Automático
     if(rest&&selected) more.open=true;
     addOpt(rest?moreList:opts,sm.emoji,sm.bg,sm.color,rest&&work?`Troca: ${sm.label}`:sm.label,
-      rest&&work?`${sm.ts} · sem hora extra`:sh==='holiday'?'Dia sem trabalho. Os oficiais já aparecem sozinhos':(sm.ts!=='—'?sm.ts:''),
+      rest&&work?`${sm.ts} · sem hora extra`:sh==='compensacao'?compText(ds):sh==='holiday'?'Dia sem trabalho. Os oficiais já aparecem sozinhos':(sm.ts!=='—'?sm.ts:''),
       selected, forced=>pickShift(ds,sh,forced), shiftConflict(ds,sh));
   });
 
@@ -1257,7 +1270,7 @@ function baseShift(ds) {
 function convRecord(ds, sh, note) {
   const prev=S.overrides[ds]||{}, rec={ type:'convocacao', convShift:sh, note:note||'' };
   let base=prev.type==='convocacao'?prev.base:prev.type;
-  if(WORK.includes(base)&&autoShift(ds)==='off') base=null;
+  if(base==='compensacao'||(WORK.includes(base)&&autoShift(ds)==='off')) base=null;
   if(base) rec.base=base;
   return rec;
 }
@@ -1341,6 +1354,31 @@ function launchConv(ds, sh, note, forced) {
   const m=buildMeta(S.times)[sh];
   showToast(`📢 Convocação lançada: ${dispDate(ds)} · ${m.label} · ${splitText(convHours(ds,sh))}`);
   return true;
+}
+//
+//  COMPENSAÇÃO: folga num dia de trabalho, paga com as horas extras a 50% do mês
+//
+// Turno que seria trabalhado no dia: o trocado à mão ou o do ciclo; null se não houver o que compensar
+function compShift(ds) {
+  const ov=S.overrides[ds]||{};
+  if(S.vacations.some(v=>ds>=v.start&&ds<=v.end)) return null;
+  const sh=WORK.includes(ov.type)?ov.type:ov.compShift||autoShift(ds);
+  return WORK.includes(sh)?sh:null;
+}
+// Horas a descontar das de 50%: o turno sem o intervalo, menos o que cairia em feriado
+function compHours(ds) {
+  const sh=compShift(ds); if(!sh) return 0;
+  const { before, after }=paidSplit(sh);
+  return Math.max(0,before+after-holidayHours(ds,sh));
+}
+// Compensações do mês de ds. Vale o mês em que o turno começaria.
+function monthComp(ds) {
+  return Object.entries(S.overrides).filter(([d,o])=>o.type==='compensacao'&&d.slice(0,7)===ds.slice(0,7))
+    .map(([d])=>({ d, h:compHours(d) })).sort((a,b)=>a.d.localeCompare(b.d));
+}
+function compText(ds) {
+  const h=compHours(ds);
+  return h>1e-9?`Desconta ${hFmt(h)} das horas a 50%`:'Feriado: não desconta horas';
 }
 // Percentual da hora extra pelo dia em que ela cai (6x4 e 6x3):
 // primeiro e último dia de folga = 50; folgas do meio = 100.
@@ -1560,9 +1598,12 @@ function pickShift(ds, sh, forced) {
   if(shiftConflict(ds,sh)&&!forced) return;
   const swap=WORK.includes(sh)&&isRestDay(ds); // troca numa folga: trabalho sem hora extra
   const note=document.getElementById('day-notes').value;
-  const prev=S.overrides[ds]||{};
+  const prev=S.overrides[ds]||{}, was=compShift(ds);
   S.overrides[ds]={ type:sh, note, workedOnHoliday:prev.workedOnHoliday, convShift:prev.convShift };
+  // Compensando um turno trocado à mão, guarda qual era
+  if(sh==='compensacao'&&was&&was!==autoShift(ds)) S.overrides[ds].compShift=was;
   persist();
+  if(sh==='compensacao') showToast(`⏳ Compensação: ${dispDate(ds)} · ${compText(ds)}`);
   if(swap) {
     closeModal('day-modal');
     showToast(`🔁 Troca lançada: ${dispDate(ds)} · ${buildMeta(S.times)[sh].label} · ${holidayHours(ds,sh)?`feriado: ${hFmt(holidayHours(ds,sh))} a 100%`:'sem hora extra'}`);
@@ -1972,7 +2013,7 @@ function shareMonth() {
   const year = S.year, month = S.month;
   const total = new Date(year, month + 1, 0).getDate();
   const WSHORT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sab'];
-  const shiftEmoji = { morning:'🌅', afternoon:'🌆', night:'🌙', fixed:'💼', off:'😴', vacation:'🏖️', holiday:'🎉', convocacao:'📢' };
+  const shiftEmoji = { morning:'🌅', afternoon:'🌆', night:'🌙', fixed:'💼', off:'😴', vacation:'🏖️', holiday:'🎉', compensacao:'⏳', convocacao:'📢' };
 
   let lines = [`📅 *Escala — ${MONTHS[month]} ${year}*\n`];
   const counts = {};
@@ -2213,11 +2254,11 @@ function exportPDF() {
   // Mesmas cores do calendário na tela
   const bgMap = {
     morning:'#FFF176', afternoon:'#F48FB1', night:'#B39DDB', fixed:'#FFCC80',
-    off:'#A5D6A7', vacation:'#81D4FA', holiday:'#EF9A9A', convocacao:'#CE93D8'
+    off:'#A5D6A7', vacation:'#81D4FA', holiday:'#EF9A9A', compensacao:'#CFD8DC', convocacao:'#CE93D8'
   };
   const clMap = {
     morning:'#5D4000', afternoon:'#880033', night:'#311B92', fixed:'#6d3200',
-    off:'#1B5E20', vacation:'#01579B', holiday:'#B71C1C', convocacao:'#4A148C'
+    off:'#1B5E20', vacation:'#01579B', holiday:'#B71C1C', compensacao:'#263238', convocacao:'#4A148C'
   };
 
   let cells = '';
