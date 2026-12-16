@@ -280,6 +280,7 @@ details[open]>summary .resumo{display:none}
         <div class="liq"><span>Salário líquido</span><b id="liq">R$ 0,00</b><button type="button" id="olho"></button><small id="liqMes"></small></div>
         <div class="hint hide" id="ferMsg" role="status"></div>
         <div class="hint hide" id="anoMsg" role="status"></div>
+        <div class="row" id="d13Row"><label for="d13">Vem a 1ª parcela do 13º neste mês?</label><input id="d13" type="checkbox"></div>
         <div class="row hide" id="reembMes"><label for="reembX">Reembolso graduação neste mês</label><select id="reembX" style="width:165px"><option value="1">Normal</option><option value="0">Não vem</option><option value="2">Dobrado (2x)</option><option value="3">Triplo (3x)</option></select></div>
         <div class="btnrow"><button class="btn p" id="save">Salvar no histórico</button></div>
         <div class="hint" id="salvoMsg" role="status"></div>
@@ -466,24 +467,37 @@ function lerPrevia(tx){
   return {...o,ano:+m[1],mes:+m[2]};
 }
 // domingos e feriados do mês trabalhado (nacionais, 9/7 em SP e 8/12 em Campinas)
-function diasDsr(ano,mes){
+const chaveDia=d=>(d.getMonth()+1)+"-"+d.getDate();
+function feriados(ano){
   const a=ano%19,b=Math.floor(ano/100),c=ano%100,h=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,
     l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,g=Math.floor((a+11*h+22*l)/451),n=h+l-7*g+114;
-  const pas=[Math.floor(n/31)-1,n%31+1],k=d=>(d.getMonth()+1)+"-"+d.getDate();
-  const f=new Set(["1-1","4-21","5-1","7-9","9-7","10-12","11-2","11-15","11-20","12-8","12-25",k(new Date(ano,pas[0],pas[1]-2)),k(new Date(ano,pas[0],pas[1]+60))]);
+  const pas=[Math.floor(n/31)-1,n%31+1],k=chaveDia;
+  return new Set(["1-1","4-21","5-1","7-9","9-7","10-12","11-2","11-15","11-20","12-8","12-25",k(new Date(ano,pas[0],pas[1]-2)),k(new Date(ano,pas[0],pas[1]+60))]);
+}
+// dia do pagamento mensal: 25, ou 23 em dezembro. Em sábado, domingo ou feriado, volta para o dia útil anterior
+function diaPagamento(ano,mes){
+  const f=feriados(ano),d=new Date(ano,mes-1,mes===12?23:25);
+  while(d.getDay()%6===0||f.has(chaveDia(d)))d.setDate(d.getDate()-1);
+  return d;}
+function diasDsr(ano,mes){
+  const f=feriados(ano),k=chaveDia;
   const tot=new Date(ano,mes,0).getDate();let rep=0;
   for(let i=1;i<=tot;i++){const d=new Date(ano,mes-1,i);if(d.getDay()===0||f.has(k(d)))rep++;}
   return {rep,ute:tot-rep};
 }
 // ===== horas guardadas por perfil e mês de pagamento =====
-const HORAS=["he100","he50","hcomp","noturno","sob","ferd","rep","ute","reembX"];
+const HORAS=["he100","he50","hcomp","noturno","sob","ferd","rep","ute","reembX","d13"];
+// escolhas do mês que não são horas: não contam como "digitado" e valem também ao refazer um valor salvo
+const DO_MES=["reembX","d13"];
+// a caixinha do 13º é guardada como "1" ou "0", igual aos outros campos do mês
+Object.defineProperty($("d13"),"value",{get(){return this.checked?"1":"0";},set(v){this.checked=+v>0;}});
 let pvEspera="";
 const chaveHoras=()=>"calc_horas_"+curId;
 // mês trabalhado = o anterior ao de pagamento
 function mesTrab(comp){const [m,a]=(comp||"").split("/"),i=MESES.indexOf(m);return i<0?null:i===0?{ano:+a-1,mes:12}:{ano:+a,mes:i};}
 function guardarHoras(x){const k=$("comp").value;if(!k)return;const t=load(chaveHoras(),{}),v={...t[k],previa,...x};HORAS.forEach(id=>v[id]=$(id).value);t[k]=v;save(chaveHoras(),t);}
 function carregarHoras(){abrirSal();const k=$("comp").value,v=load(chaveHoras(),{})[k],w=mesTrab(k),d=w?diasDsr(w.ano,w.mes):{rep:5,ute:26};
-  const z={he100:0,he50:0,hcomp:0,noturno:0,sob:0,ferd:0,reembX:1,...d,...v};HORAS.forEach(id=>$(id).value=z[id]);
+  const z={he100:0,he50:0,hcomp:0,noturno:0,sob:0,ferd:0,reembX:1,d13:0,...d,...v};HORAS.forEach(id=>$(id).value=z[id]);
   previa=!!v?.previa;pvEspera="";$("pvGuarda").classList.add("hide");$("pvMsg").textContent="";}
 // líquido do mês para o app de escala mostrar (fica só no aparelho)
 function anotarLiquido(){if(aba!=="mensal"||!(cur().salario>0))return;const k=$("comp").value,w=mesTrab(k),v=load(chaveHoras(),{})[k];if(!w||!v)return;
@@ -498,7 +512,7 @@ function importarPrevia(tx,auto){
   if(auto&&g&&(g.mexido||!g.previa)&&["he100","he50","hcomp","noturno","sob","ferd"].some(k=>+g[k]>0)){
     $("comp").value=pg;carregarHoras();pvEspera=tx;$("pvGuarda").classList.remove("hide");calc();guardarHoras({texto:String(tx).trim()});anotarLiquido();return true;}
   const d=diasDsr(o.ano,o.mes);
-  Object.entries({he100:o.he100,he50:o.he50,hcomp:o.hcomp,noturno:o.noturno,sob:o.sobreaviso,rep:d.rep,ute:d.ute,comp:pg,ferd:o.ferias??(g?.ferd||0),reembX:g?.reembX??1}).forEach(([id,v])=>$(id).value=v);
+  Object.entries({he100:o.he100,he50:o.he50,hcomp:o.hcomp,noturno:o.noturno,sob:o.sobreaviso,rep:d.rep,ute:d.ute,comp:pg,ferd:o.ferias??(g?.ferd||0),reembX:g?.reembX??1,d13:g?.d13??0}).forEach(([id,v])=>$(id).value=v);
   abrirSal();previa=true;pvEspera="";$("pvGuarda").classList.add("hide");$("pvTx").value="";$("pvBox").open=false;
   $("pvMsg").textContent=`Horas de ${MESES[o.mes-1]}/${o.ano}, pela escala. No DSR, confira os feriados da sua cidade.`;
   calc();guardarHoras({mexido:false,texto:String(tx).trim()});anotarLiquido();return true;
@@ -591,6 +605,7 @@ function readConfig(){updateCur(c=>{
   $("turnoCalcRow").classList.toggle("hide",!$("turnoOn").checked);
   $("reembRow").classList.toggle("hide",!$("reembOn").checked);
   $("neosRow").classList.toggle("hide",!$("neosOn").checked);
+  $("d13Row").classList.toggle("hide",tipo==="recibo");
   $("reembMes").classList.toggle("hide",!$("reembOn").checked||tipo==="recibo");
 }
 
@@ -598,6 +613,8 @@ function calc(){
   usarTabelas($("comp").value);readConfig();const c=cur();
   const tipo=tipoAtual(),acerto=tipo==="acerto",soRecibo=tipo==="recibo";
   const turnoCheio=c.turnoOn?c.salario*((c.turnoPct??5)/100):0, reemb=c.reembOn&&!soRecibo?c.reemb*(+$("reembX").value||0):0;
+  // 1ª parcela do 13º: metade do salário, sem turno nem médias. Não tem INSS, IR nem previdência (só entra na base do FGTS)
+  const adt13=!soRecibo&&+$("d13").value?c.salario/2:0;
   $("turnoVal").textContent=c.turnoOn?BRL(turnoCheio):"—";
   const hora=(c.salario+turnoCheio)/(parseFloat(c.base)||180);
   const f={...FER0,...c.fer},R=acerto||soRecibo?recibo(c,f):null;
@@ -622,7 +639,7 @@ function calc(){
     // o IR do mês não inclui as férias, já tributadas no recibo
     const rend=trab+reemb+RT.v,ded=vinss-(acerto?inss(ferMes):0)+vneos-(acerto?R.vneos:0)+RT.inss+RT.neos;
     baseIR=Math.max(rend-Math.max(ded,LEGAL.descSimpl),0);virrf=Math.max(irrfTab(baseIR)-redutor(rend),0);
-    benef=c.benef||0;prov=baseInss+falta+reemb+RT.v+estorno+(acerto?R.ab+R.abT:0);
+    benef=c.benef||0;prov=baseInss+falta+reemb+adt13+RT.v+estorno+(acerto?R.ab+R.abT:0);
     vinss+=RT.inss;vneos+=RT.neos;
     totDesc=vinss+vneos+virrf+benef+falta+(acerto?R.pago:0);
   }
@@ -643,7 +660,7 @@ function calc(){
     V("","Média de sobreaviso",R.sob)+V("","Média de DSR",R.dsr)+V("","Média de turno",R.tur)+V("",f.grat==="terco"?"1/3 de férias":"Gratificação de férias",R.grat)+V(N(f.dias/2),"Abono pecuniário (dias vendidos)",R.ab)+V("","1/3 sobre o abono",R.abT):"";
   const linhas=soRecibo?ferias+D(aliq(LEGAL.irrf,baseIR),"Imposto de renda (férias)",virrf)+D("","Provisão de INSS",vinss)+
       D("","Provisão de descontos",R.prov)+D("","Provisão de previdência",vneos):
-    V(N(diasTrab),"Salário mensal",salario)+V(+$("reembX").value>1?$("reembX").value+"x":"","Reembolso graduação",reemb)+
+    V(N(diasTrab),"Salário mensal",salario)+V("","1ª parcela do 13º",adt13)+V(+$("reembX").value>1?$("reembX").value+"x":"","Reembolso graduação",reemb)+
     V(N(ute),"DSR s/ horas extras",dsrHE)+V(N(rep),"DSR s/ adicional noturno",dsrNot)+
     V(dfer?N(diasTrab):"","Adicional de turno",turno)+V(N(hsob),"Hora sobreaviso",sob)+V(N(h100),"Hora extra 100%",he100)+
     V(N(h50pg),"Hora extra 50%",he50)+V(N(hnot),"Adicional noturno",nott)+ferias+V("","Devolução das provisões do recibo",estorno)+
@@ -655,7 +672,7 @@ function calc(){
     `<div class="hol-sim">Simulação, sem valor de comprovante</div>`+
     `<div class="hol-faixa">${F("Colaborador",esc(c.nome),"wide")}${F("Escala",esc(c.escala||"-"))}${F("Remuneração",M(c.salario+(soRecibo?0:turnoCheio)))}</div>`+
     `<div class="hol-faixa">${F("Horas mensais",N(+c.base))}${F("Mês de referência",esc($("comp").value||"-"),"wide")}${F("Salário",M(c.salario))}</div>`+
-    `<div class="hol-faixa hol-bases">${F("Base INSS",M(baseInss))}${F("Base IR",M(baseIR))}${F("Base FGTS",M(soRecibo?0:baseInss))}${F("FGTS depositado",M(soRecibo?0:baseInss*0.08))}</div>`+
+    `<div class="hol-faixa hol-bases">${F("Base INSS",M(baseInss))}${F("Base IR",M(baseIR))}${F("Base FGTS",M(soRecibo?0:baseInss+adt13))}${F("FGTS depositado",M(soRecibo?0:(baseInss+adt13)*0.08))}</div>`+
     `<table><thead><tr><th>Qtde.</th><th>Descrição</th><th>Proventos</th><th>Descontos</th></tr></thead>`+
     `<tbody>${linhas||'<tr><td></td><td class="muted">Preencha o salário e as horas</td><td></td><td></td></tr>'}</tbody>`+
     `<tfoot><tr><td></td><td>TOTAIS</td><td>${M(prov)}</td><td>${M(totDesc)}</td></tr></tfoot></table></div>`+
@@ -665,11 +682,12 @@ function calc(){
   $("valores").innerHTML=ganhos.length?ganhos.map(x=>L(x,"")).join("")+`<div class="res tot"><span>Total de ganhos</span><span class="v">${M(prov)}</span></div>`+
     descs.map(x=>L(x,"des")).join("")+`<div class="res tot des"><span>Total de descontos</span><span class="v">${M(totDesc)}</span></div>`:'<div class="hint">Preencha o salário para ver os valores.</div>';
   $("ferMsg").classList.toggle("hide",!dfer);$("ferMsg").textContent=`${dfer} ${dfer===1?"dia":"dias"} de férias: já ${dfer===1?"pago":"pagos"} no recibo, não ${dfer===1?"entra":"entram"} aqui. No mês da gratificação, a diferença para o holerite é maior.`;
-  $("liq").textContent=verLiq?BRL(liq):"R$ ••••";{const w=mesTrab($("comp").value);$("liqMes").textContent=w?`Pago em ${$("comp").value.toLowerCase()}`+(soRecibo?"":` · horas de ${MESES[w.mes-1].toLowerCase()}`):"";}$("perfRes").textContent=c.salario>0?(verLiq?BRL(c.salario)+" · ":"")+(c.escala||""):"preencha o salário";
+  $("liq").textContent=verLiq?BRL(liq):"R$ ••••";{const w=mesTrab($("comp").value);const dp=w&&diaPagamento(w.ano+(w.mes===12?1:0),w.mes%12+1);$("liqMes").textContent=w?(soRecibo?`Pago em ${$("comp").value.toLowerCase()}`:`Pago em ${dp.toLocaleDateString("pt-BR")} (${["dom","seg","ter","qua","qui","sex","sáb"][dp.getDay()]}) · horas de ${MESES[w.mes-1].toLowerCase()}`):"";}$("perfRes").textContent=c.salario>0?(verLiq?BRL(c.salario)+" · ":"")+(c.escala||""):"preencha o salário";
   return {prov,vinss,vneos,virrf,liq,tipo,dsr:dsrHE+dsrNot,tur:turno};
 }
 
 const DISC=["dPct","d1","d2","d3","d4","d5","d6"];
+const d13De=p=>+p?.d13?(parseFloat(p.salario)||0)/2:0;
 const reembDe=p=>p?.reembOn?(parseFloat(p.reemb)||0)*(+(p.reembX??1)||0):0;
 const MESREF=r=>r.mes||String(r.comp||"-").split(" · ")[0];
 // junta os registros do mesmo mês: o último pela escala, o último pelo ponto e o valor real digitado
@@ -682,7 +700,7 @@ function renderHist(){
   const esc=t=>String(t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])),box=$("hist"),lista=mesesHist();
   const D=v=>(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}),val=x=>x?D(x.liq):"—";
   const aberto=new Set([...box.querySelectorAll("details[open]")].map(d=>d.dataset.k));
-  const LIN=[["Hora extra 100% (h)",x=>x.inp?.he100],["Hora extra 50% (h)",x=>x.inp?.he50],["Compensadas (h)",x=>x.inp?.hcomp],["Noturno (h)",x=>x.inp?.noturno],["Sobreaviso (h)",x=>x.inp?.sob],["Dias de férias",x=>x.inp?.ferd,1],["Reembolso",x=>reembDe(x.inp)],
+  const LIN=[["Hora extra 100% (h)",x=>x.inp?.he100],["Hora extra 50% (h)",x=>x.inp?.he50],["Compensadas (h)",x=>x.inp?.hcomp],["Noturno (h)",x=>x.inp?.noturno],["Sobreaviso (h)",x=>x.inp?.sob],["Dias de férias",x=>x.inp?.ferd,1],["Reembolso",x=>reembDe(x.inp)],["1ª parcela do 13º",x=>d13De(x.inp)],
     ["Total de ganhos",x=>x.prov],["INSS",x=>x.vinss],["Imposto de renda",x=>x.virrf],["Previdência",x=>x.vneos],["Líquido",x=>x.liq]];
   box.innerHTML=lista.map((m,n)=>{const over=m.dif!=null&&Math.abs(m.dif)>TOL,mes=esc(m.mes),q=m.ponto?"ponto":"escala";
     const linhas=LIN.map(([l,f,dia])=>{const a=m.escala?+f(m.escala)||0:null,b=m.ponto?+f(m.ponto)||0:null;if(!a&&!b)return "";const c=v=>v==null?"—":dia?v:D(v);return `<tr><td>${l}</td><td>${c(a)}</td><td>${c(b)}</td></tr>`;}).join("");
@@ -690,7 +708,7 @@ function renderHist(){
       <div class="mes-tres"><div><small>Escala</small><b>${val(m.escala)}</b></div><div><small>Ponto</small><b>${val(m.ponto)}</b></div>
       <div><small><label for="real${n}">Real (holerite)</label></small><input type="number" inputmode="decimal" step="0.01" id="real${n}" class="realIn" data-n="${n}" value="${esc(m.real)}" placeholder="digite"></div></div>
       ${m.dif==null?"":`<div class="mes-dif ${over?"bad":"good"}"><span>${over?"⚠ ":""}${m.dif===0?"Igual ao real":`Veio ${D(Math.abs(m.dif))} ${m.dif>0?"a mais":"a menos"} que o cálculo pel${q==="ponto"?"o ponto":"a escala"}`}</span>${over?`<button class="rep" data-n="${n}">Reportar</button>`:""}</div>`}
-      <details data-k="${esc(m.k)}"${aberto.has(m.k)?" open":""}><summary>Ver detalhes</summary><table><thead><tr><th></th><th>Escala</th><th>Ponto</th></tr></thead><tbody>${linhas}</tbody></table>${m.tipo==="normal"?`<div class="btnrow">${m.escala?.inp?`<button class="btn s sm refaz" data-n="${n}" data-q="escala">Refazer escala</button>`:""}${m.ponto?.inp?`<button class="btn s sm refaz" data-n="${n}" data-q="ponto">Refazer ponto</button>`:""}</div><div class="hint">Refaz a conta com as mesmas horas, o perfil de agora e o reembolso escolhido para este mês.</div>`:""}</details></div>`;}).join("")||'<div class="hint">Nenhum mês salvo ainda.</div>';
+      <details data-k="${esc(m.k)}"${aberto.has(m.k)?" open":""}><summary>Ver detalhes</summary><table><thead><tr><th></th><th>Escala</th><th>Ponto</th></tr></thead><tbody>${linhas}</tbody></table>${m.tipo==="normal"?`<div class="btnrow">${m.escala?.inp?`<button class="btn s sm refaz" data-n="${n}" data-q="escala">Refazer escala</button>`:""}${m.ponto?.inp?`<button class="btn s sm refaz" data-n="${n}" data-q="ponto">Refazer ponto</button>`:""}</div><div class="hint">Refaz a conta com as mesmas horas, o perfil de agora e o que está marcado para este mês (reembolso e 13º).</div>`:""}</details></div>`;}).join("")||'<div class="hint">Nenhum mês salvo ainda.</div>';
   $("confHint").textContent=lista.length?"O mês é o do pagamento. Em Real, digite o líquido que veio no holerite. Diferença acima de R$ 100 fica vermelha.":"";
   const doMes=m=>r=>MESREF(r)+"|"+(r.tipo||"normal")===m.k;
   box.querySelectorAll(".realIn").forEach(e=>e.onchange=()=>{const eh=doMes(lista[e.dataset.n]);setHist(hist().map(r=>eh(r)?{...r,real:e.value}:r));renderHist();});
@@ -716,7 +734,7 @@ function reportRow(i){
     s+=`Adic. turno: ${p.turnoOn?((p.turnoPct||5)+"%"):"não"}\n`;
     s+=`Base de horas: ${p.base}\nHE 100%: ${p.he100||0} h\nHE 50% feita: ${p.he50||0} h\nCompensadas: ${p.hcomp||0} h\n`;
     s+=`Adic. noturno: ${p.noturno||0} h\nSobreaviso: ${p.sob||0} h\nFator DSR: ${p.rep}/${p.ute}\n`;
-    s+=`Reembolso: ${reembDe(p)?BRL(reembDe(p)):"não"}\nBenefícios: ${BRL(parseFloat(p.benef)||0)}\n`;}
+    s+=`Reembolso: ${reembDe(p)?BRL(reembDe(p)):"não"}\n1ª parcela do 13º: ${d13De(p)?BRL(d13De(p)):"não"}\nBenefícios: ${BRL(parseFloat(p.benef)||0)}\n`;}
   s+=`\n(Resumo gerado no próprio aparelho. Nada foi enviado — você escolhe se e pra quem colar.)`;
   const box=$("csvBox");box.classList.remove("hide");box.value=s;box.select();
   try{document.execCommand("copy");}catch(e){}
@@ -759,7 +777,7 @@ addEventListener("pageshow",e=>{if(e.persisted){lerOlho();calc();}});
 function refresh(){$("renRow").classList.add("hide");buildTabs();fillConfig();carregarHoras();calc();renderHist();anotarLiquido();}
 
 // eventos
-["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","ferd","rep","ute","reembX","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
+["salario","turnoPct","base","reemb","benef","he100","he50","hcomp","noturno","sob","ferd","rep","ute","reembX","d13","tipo","fGrat","fPer","dPct","d1","d2","d3","d4","d5","d6",...Object.keys(CAMPOS)].forEach(k=>{const e=$(k);if(e)e.addEventListener("input",calc);});
 ["turnoOn","neosOn","neosPct","reembOn","dOn"].forEach(k=>$(k).addEventListener("change",calc));
 $("base").addEventListener("change",calc);
 $("pvOk").onclick=()=>importarPrevia($("pvTx").value);
@@ -771,7 +789,7 @@ $("comp").addEventListener("change",()=>{$("salvoMsg").textContent="";carregarHo
 document.addEventListener("input",e=>{const id=e.target.id;
   // digitou horas do espelho: deixa de ser prévia da escala
   if(previa&&["he100","he50","hcomp","noturno","sob"].includes(id)){previa=false;calc();}
-  if(HORAS.includes(id))guardarHoras(id==="reembX"?{}:{mexido:true});$("salvoMsg").textContent="";anotarLiquido();});
+  if(HORAS.includes(id))guardarHoras(DO_MES.includes(id)?{}:{mexido:true});$("salvoMsg").textContent="";anotarLiquido();});
 document.addEventListener("change",e=>{if(e.target.id!=="comp")anotarLiquido();});
 addEventListener("hashchange",previaDoLink);
 document.querySelectorAll("input[type=number]").forEach(i=>i.inputMode="decimal");
@@ -798,7 +816,7 @@ $("renInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefaul
 // um registro do mês, pela escala (prev) ou pelo ponto
 function registro(prev){const r=calc();
   const V=id=>{const e=$(id);return e?e.value:"";};
-  const inp={salario:V("salario"),turnoOn:$("turnoOn").checked,turnoPct:V("turnoPct"),base:V("base"),he100:V("he100"),he50:V("he50"),hcomp:V("hcomp"),noturno:V("noturno"),sob:V("sob"),ferd:V("ferd"),rep:V("rep"),ute:V("ute"),reembOn:$("reembOn").checked,reemb:V("reemb"),reembX:V("reembX"),neosPct:$("neosOn").checked?V("neosPct"):"",benef:V("benef"),dis:$("dOn").checked?DISC.map(V):null};
+  const inp={salario:V("salario"),turnoOn:$("turnoOn").checked,turnoPct:V("turnoPct"),base:V("base"),he100:V("he100"),he50:V("he50"),hcomp:V("hcomp"),noturno:V("noturno"),sob:V("sob"),ferd:V("ferd"),rep:V("rep"),ute:V("ute"),reembOn:$("reembOn").checked,reemb:V("reemb"),reembX:V("reembX"),d13:V("d13"),neosPct:$("neosOn").checked?V("neosPct"):"",benef:V("benef"),dis:$("dOn").checked?DISC.map(V):null};
   const mes=$("comp").value,pv=prev&&r.tipo!=="recibo";
   return {comp:mes+({recibo:" · recibo férias",acerto:" · com férias"}[r.tipo]||"")+(pv?" · prévia":""),mes,previa:pv,tipo:r.tipo,dsr:r.dsr,tur:r.tur,prov:r.prov,vinss:r.vinss,vneos:r.vneos,virrf:r.virrf,liq:r.liq,real:"",inp};}
 // recalcula um valor já salvo, com as horas que ele tinha, e deixa a tela como estava
@@ -807,7 +825,7 @@ function refazer(m,q){
   const lerDis=()=>[$("dOn").checked,...DISC.map(id=>$(id).value)],porDis=([on,...v])=>{$("dOn").checked=on;DISC.forEach((id,i)=>$(id).value=v[i]);};
   const inp=m[q].inp,antes={comp:$("comp").value,pv:previa,esp:pvEspera,msg:$("pvMsg").textContent,guarda:$("pvGuarda").classList.contains("hide"),h:HORAS.map(id=>$(id).value),dis:lerDis()};
   $("comp").value=m.mes;carregarHoras();
-  HORAS.forEach(id=>{if(id!=="reembX"&&inp[id]!==undefined)$(id).value=inp[id];});
+  HORAS.forEach(id=>{if(!DO_MES.includes(id)&&inp[id]!==undefined)$(id).value=inp[id];});
   if(inp.dis!==undefined)porDis([!!inp.dis,...(inp.dis||antes.dis.slice(1))]);
   const novo=registro(q==="escala"),i=m[q].i;setHist(hist().map((r,j)=>j===i?{...novo,real:r.real}:r));
   porDis(antes.dis);$("comp").value=antes.comp;carregarHoras();HORAS.forEach((id,j)=>$(id).value=antes.h[j]);

@@ -1095,6 +1095,16 @@ function previewText() {
   const p=monthPreview(), n=v=>(Math.round(v*100)/100+0).toFixed(2).replace('.',',');
   return `PREVIA-HOLERITE;mes=${p.mes};he100=${n(p.he100)};he50=${n(p.he50-p.comp)};noturno=${n(p.noturno)};sobreaviso=${n(p.sobreaviso)};ferias=${payMonthVacationDays()};compensadas=${n(p.comp)}`;
 }
+// Dia do pagamento mensal: 25, ou 23 em dezembro. Em sábado, domingo ou feriado, volta para o dia útil anterior.
+// mes: 1 a 12, o mês do PAGAMENTO
+function payDay(ano, mes) {
+  const e=pd(easter(ano)), k=d=>`${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+  const movel=n=>k(new Date(e.getFullYear(),e.getMonth(),e.getDate()+n));
+  const fer=new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25',movel(-2),movel(60)]);
+  const d=new Date(ano,mes-1,mes===12?23:25);
+  while(d.getDay()%6===0||fer.has(k(d))) d.setDate(d.getDate()-1);
+  return d;
+}
 // A calculadora grava em calc_liquido o resultado de cada mês trabalhado, neste aparelho.
 // Só mostra a prévia se a escala não mudou desde o cálculo.
 // O valor começa escondido; a escolha da pessoa fica gravada no aparelho.
@@ -1113,7 +1123,8 @@ function renderNet() {
   const x=t[p.mes], ok=x&&typeof x.liq==='number'&&(!x.previa||x.texto===previewText());
   // as horas de um mês são pagas no mês seguinte
   const [ano,mes]=p.mes.split('-').map(Number);
-  const paid=new Date(ano,mes,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ','/');
+  const dp=payDay(mes===12?ano+1:ano, mes%12+1); // p.mes é o mês trabalhado; paga no seguinte
+  const paid=`${dp.toLocaleDateString('pt-BR')} (${['dom','seg','ter','qua','qui','sex','sáb'][dp.getDay()]})`;
   const value=!ok?'Calcular ›':netShown?x.liq.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'R$ ••••';
   const eye=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${netShown?'':'<path d="M4 4l16 16"/>'}</svg>`;
   el.innerHTML=`<button class="liq-abre" onclick="openPayslip()"><span>💰 Líquido ${ok&&!x.previa?'calculado':'previsto'}<small class="liq-mes">pago em ${paid}</small></span><b${ok&&!netShown?' aria-label="valor escondido"':''}>${value}</b></button>`
