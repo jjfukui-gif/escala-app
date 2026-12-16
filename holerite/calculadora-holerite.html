@@ -37,7 +37,7 @@ h1{font-size:19px;margin:0;color:var(--brand);font-weight:800}
 label{color:var(--muted);font-size:13.5px}
 input,select{background:var(--in);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:8px 10px;font-size:14px;width:120px;text-align:right}
 input[type=text]{text-align:left}select{width:auto;text-align:left}
-input[type=checkbox]{width:auto}
+input[type=checkbox]{width:20px;height:20px;flex:none}
 input[type=number]{-moz-appearance:textfield}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .res{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
@@ -872,7 +872,14 @@ function populateMonths(){
   sel.value=meses[now.getMonth()]+"/"+y;
   $("rjMes").innerHTML=sel.innerHTML;$("rjMes").value=sel.value;$("nDesde").innerHTML=sel.innerHTML;$("nDesde").value=sel.value;$("fIni").innerHTML=sel.innerHTML;$("fIni").value="Abril/"+Math.max(2026,y-1);
 }
-populateMonths();usarTabelas($("comp").value);renderLegal();lerOlho();refresh();$("abas").classList.toggle("hide",!FERIAS);organizar();previaDoLink();
+// ao voltar, avançar ou recarregar, o navegador devolveria aos campos valores de outro mês: quem preenche é o app
+document.querySelectorAll("input,select,textarea").forEach(e=>e.autocomplete="off");
+populateMonths();
+// nesses casos, continua no mês que estava aberto
+try{const t=performance.getEntriesByType("navigation")[0]?.type,m=sessionStorage.getItem("calc_mes");
+  if(m&&t&&t!=="navigate"&&[...$("comp").options].some(o=>o.value===m))$("comp").value=m;}catch(e){}
+addEventListener("pagehide",()=>{try{sessionStorage.setItem("calc_mes",$("comp").value);}catch(e){}});
+usarTabelas($("comp").value);renderLegal();lerOlho();refresh();$("abas").classList.toggle("hide",!FERIAS);organizar();previaDoLink();
 </script>
 </body>
 </html>
